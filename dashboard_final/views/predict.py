@@ -97,10 +97,15 @@ def render(season, tag):
                 if len(sim) >= 30 and sim["트립"].nunique() >= 5:
                     break
             if len(sim):
-                real = sim["실제 에너지(Wh)"].sum() / sim["이동 거리(km)"].sum()
-                a2.markdown(f"<div class='lab'><b>비슷한 과거 구간의 실제 소모율</b></div>"
-                            f"<div class='big' style='margin-top:6px'>{real:.0f}<span class='unit'>Wh/km</span></div>"
-                            f"<div class='sub'>이 화면 예측 {pred_rate:.0f} · 차이 {(pred_rate / real - 1) * 100:+.0f}%</div>"
+                dist = sim["이동 거리(km)"].sum()
+                real = sim["실제 에너지(Wh)"].sum() / dist
+                pred_s = sim["예측 에너지(Wh)"].sum() / dist   # 같은 구간의 교차검증 예측 (트립 하나씩 빼고 학습)
+                row_ = lambda lab, v, c: (f"<div style='white-space:nowrap;display:flex;align-items:baseline;gap:10px'>"
+                                          f"<span class='sub' style='width:28px'>{lab}</span><span class='big' style='color:{c}'>{v:.0f}</span>"
+                                          f"<span class='unit'>Wh/km</span></div>")
+                a2.markdown("<div class='lab'><b>실측 vs 예측</b> · 비슷한 과거 구간</div>"
+                            + row_("실측", real, "#1f2430") + row_("예측", pred_s, "#555")
+                            + f"<div class='sub'>예측이 실측보다 {(pred_s / real - 1) * 100:+.0f}%</div>"
                             f"<div class='sub' style='margin-top:6px'>{how} · {len(sim)}구간 · {sim['트립'].nunique()}트립</div>",
                             unsafe_allow_html=True)
                 mae_c = sim["오차"].abs().mean()
@@ -114,5 +119,5 @@ def render(season, tag):
             else:
                 a2.markdown("<div class='lab'><b>비슷한 과거 구간</b></div><div class='sub'>비슷한 구간이 없어요.</div>", unsafe_allow_html=True)
                 a3.markdown("<div class='lab'><b>예측 신뢰도</b></div><div class='sub'>표본이 없어 계산할 수 없어요.</div>", unsafe_allow_html=True)
-            st.markdown("<div class='foot'>비슷한 과거 구간·신뢰도는 출발 5분 이후 1분 구간 기준. 오차는 트립 하나씩 빼고 학습한 최종 모델 예측과 실제의 차이예요. "
+            st.markdown("<div class='foot'>비슷한 과거 구간·신뢰도는 출발 5분 이후 1분 구간 기준, 실측·예측 모두 에너지 합 ÷ 거리 합. 오차는 트립 하나씩 빼고 학습한 최종 모델 예측과 실제의 차이예요. "
                         "1분 구간은 짧아서 트립 전체 오차(① 전체 데이터의 예측 오차)보다 크게 나와요.</div>", unsafe_allow_html=True)
