@@ -180,6 +180,7 @@ hr.top{border:none;border-top:1px solid #e2e4e8;margin:6px 0 14px}
 .bt span:first-child{font-size:1.05rem;font-weight:700;color:#1f2430}.btr{font-size:.8rem;color:#777}
 .grp{font-size:.82rem;color:#555;margin:12px 0 2px}
 .br,.dr{display:grid;grid-template-columns:150px 44px 1fr 120px;align-items:center;gap:8px;font-size:.88rem;margin:5px 0}
+.cw .br{grid-template-columns:118px 36px 1fr 96px;gap:8px}.cw .bx{font-size:.76rem}
 .dr{grid-template-columns:120px 1fr 70px}
 .bn{color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bv{font-weight:700;text-align:right}
 .bk,.dk{position:relative;height:14px;background:#f1f2f5;border-radius:3px}
@@ -303,27 +304,68 @@ if page == NAV[0]:
         st.markdown(f"<div class='banner' style='background:#e8f4ea;color:#2e7d32;margin-top:12px;padding:12px 18px'>"
                     f"{season} {len(mg)}트립 모두 정상 범위 안이에요.</div>", unsafe_allow_html=True)
 
-    # ---- 소모율이 높은 조건 순위 (→ 예측: 2페이지로 조건 넘김) ----
-    with st.container(border=True):
-        cb = T["조합평균"]
-        cb = cb[(cb["계절"] == season) & (cb["자료 부족"] == "아니오")].sort_values("실제 평균 소모율(Wh/km)", ascending=False)
-        box_title(st, f"{season} 소모율이 높은 조건 순위", "실제 평균 Wh/km · 30구간·5트립 이상 조합 · '예측'을 누르면 2페이지로")
-        vmax = cb["실제 평균 소모율(Wh/km)"].max() * 1.15
-        for i, (_, r_) in enumerate(cb.iterrows(), 1):
-            v = r_["실제 평균 소모율(Wh/km)"]
-            lv_ = r_["냉난방"].split(" ")[0]
-            colr = "#d23c3c" if v > a_s * 1.04 else ("#8fb0de" if v < a_s * 0.95 else "#c9ccd4")
-            nm = (f"{TEMP_LABEL[r_['외기온 단계']]} · {SPEED_WORD[r_['속도대']]} · {r_['경사 단계']} · {HEAT[season]} {lv_}"
-                  f"<small>{int(r_['1분 구간수'])}구간 · {int(r_['트립수'])}트립</small>")
-            q1, q2 = st.columns([9, 1], vertical_alignment="center", gap="small")
-            q1.markdown(f"<div class='rk1'><div class='no'>{i}</div><div class='nm'>{md(nm)}</div>"
-                        f"<div class='bk'><div class='bf' style='width:{v / vmax * 100:.1f}%;background:{colr}'></div>"
-                        f"<div class='avg' style='left:{a_s / vmax * 100:.1f}%'></div></div><div class='vv'>{v:.0f}</div></div>",
+    # ---- 하위 탭: 조건별 실제 소모율 / 소모율이 높은 조건 순위 ----
+    st.write("")
+    tab1, tab2 = st.tabs(["조건별 실제 소모율", "소모율이 높은 조건 순위"])
+    with tab1:
+        with st.container(border=True):
+            box_title(st, "조건별 실제 평균 소모율 (Wh/km)", f"계절 평균 {a_s:.0f} Wh/km")
+            fc = CA[(CA["계절"] == season) & (CA["조건 종류"] != "전체")]
+            vmax = fc["실제 평균 소모율(Wh/km)"].max() * 1.12
+            ORDER = {"속도대": SPEEDS, "경사": ["내리막", "평지", "오르막"], "외기온": TEMPS[season],
+                     "출발 구분": ["출발 후 5분 이내", "5분 이후"]}
+            NAME = {"냉난방": "냉난방", "속도대": "속도", "경사": "경사", "외기온": "출발 기온", "출발 구분": "출발 후 시간"}
+
+            def group_html(g):
+                d = fc[fc["조건 종류"] == g].copy()
+                if d.empty:
+                    return ""
+                if g in ORDER:
+                    d["o"] = d["조건 값"].map({v: i for i, v in enumerate(ORDER[g])})
+                else:
+                    d["o"] = d["조건 값"].map(lambda v: LEVELS.index(v.split(" ")[0]) if v.split(" ")[0] in LEVELS else 9)
+                d = d.sort_values("o")
+                span = d["실제 평균 소모율(Wh/km)"].max() - d["실제 평균 소모율(Wh/km)"].min()
+                h = f"<div class='grp'><b>{NAME.get(g, g)}</b> · 최대 차이 {span:.0f} Wh/km</div>"
+                items = []
+                for _, r_ in d.iterrows():
+                    v = r_["실제 평균 소모율(Wh/km)"]
+                    nm = r_["조건 값"]
+                    nm = TEMP_LABEL.get(nm, f"{SPEED_WORD[nm]} ({nm})" if nm in SPEED_WORD else nm)
+                    if g == "냉난방":
+                        nm = nm.replace(")", " kW)")
+                    colr = "#d23c3c" if v > a_s * 1.05 else ("#8fb0de" if v < a_s * 0.95 else "#c9ccd4")
+                    items.append((nm, v, colr, f"{int(r_['1분 구간수'])}구간 · {int(r_['트립수'])}트립"))
+                return h + bar_rows(items, vmax, a_s)
+
+            c1, c2 = st.columns(2, gap="large")
+            c1.markdown("<div class='cw'>" + "".join(group_html(g) for g in ["냉난방", "경사", "외기온"]) + "</div>", unsafe_allow_html=True)
+            c2.markdown("<div class='cw'>" + "".join(group_html(g) for g in ["속도대", "출발 구분"]) + "</div>", unsafe_allow_html=True)
+            st.markdown("<div class='foot' style='margin-top:10px'>세로선 = 계절 평균. 빨강 = 평균보다 5% 넘게 많이 씀, 파랑 = 5% 넘게 적게 씀</div>",
                         unsafe_allow_html=True)
-            q2.button("예측", icon=":material/arrow_forward:", key=f"pick_{season}_{i}", on_click=pick,
-                      args=(season, r_["외기온 단계"], r_["속도대"], r_["경사 단계"], lv_), width="stretch")
-        st.markdown(f"<div class='foot'>세로선 = {season} 평균 {a_s:.0f} Wh/km. 빨강 = 평균보다 4% 넘게 높음, 파랑 = 5% 넘게 낮음.</div>",
-                    unsafe_allow_html=True)
+
+    with tab2:
+            # ---- 탭 2: 소모율이 높은 조건 순위 (→ 예측: 2페이지로 조건 넘김) ----
+        with st.container(border=True):
+            cb = T["조합평균"]
+            cb = cb[(cb["계절"] == season) & (cb["자료 부족"] == "아니오")].sort_values("실제 평균 소모율(Wh/km)", ascending=False)
+            box_title(st, f"{season} 소모율이 높은 조건 순위", "실제 평균 Wh/km · 30구간·5트립 이상 조합 · '예측'을 누르면 2페이지로")
+            vmax = cb["실제 평균 소모율(Wh/km)"].max() * 1.15
+            for i, (_, r_) in enumerate(cb.iterrows(), 1):
+                v = r_["실제 평균 소모율(Wh/km)"]
+                lv_ = r_["냉난방"].split(" ")[0]
+                colr = "#d23c3c" if v > a_s * 1.04 else ("#8fb0de" if v < a_s * 0.95 else "#c9ccd4")
+                nm = (f"{TEMP_LABEL[r_['외기온 단계']]} · {SPEED_WORD[r_['속도대']]} · {r_['경사 단계']} · {HEAT[season]} {lv_}"
+                      f"<small>{int(r_['1분 구간수'])}구간 · {int(r_['트립수'])}트립</small>")
+                q1, q2 = st.columns([9, 1], vertical_alignment="center", gap="small")
+                q1.markdown(f"<div class='rk1'><div class='no'>{i}</div><div class='nm'>{md(nm)}</div>"
+                            f"<div class='bk'><div class='bf' style='width:{v / vmax * 100:.1f}%;background:{colr}'></div>"
+                            f"<div class='avg' style='left:{a_s / vmax * 100:.1f}%'></div></div><div class='vv'>{v:.0f}</div></div>",
+                            unsafe_allow_html=True)
+                q2.button("예측", icon=":material/arrow_forward:", key=f"pick_{season}_{i}", on_click=pick,
+                          args=(season, r_["외기온 단계"], r_["속도대"], r_["경사 단계"], lv_), width="stretch")
+            st.markdown(f"<div class='foot'>세로선 = {season} 평균 {a_s:.0f} Wh/km. 빨강 = 평균보다 4% 넘게 높음, 파랑 = 5% 넘게 낮음.</div>",
+                        unsafe_allow_html=True)
 
     # ---- 하단: 소모율 정의와 사용 트립 수 ----
     st.markdown(f"<div class='foot' style='margin-top:14px'>소모율(Wh/km) = 배터리 전압 × 전류로 구한 순소비 에너지 ÷ 이동 거리 (회생으로 되찾은 에너지를 뺀 순소비, 1분 구간을 합산). "
