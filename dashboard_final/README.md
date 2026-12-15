@@ -73,3 +73,4 @@
 - 이전 한 파일판: backup/app_before_split.py
 - (수정) 3페이지 1분 흐름: 속도 선을 청록색(왼쪽 축 글자도 같은 색)으로, 냉난방 막대 위에 보이게 함. 예측 에너지 선은 검은색 유지 (이전판 backup/monitor_before_color.py)
 - (수정) 3페이지: 속도 선 진한 주황(#d35400), 속도 축 글자 검은색. 1분 흐름 카드와 트립 요약 카드 높이 맞춤(그래프 480px, CSS flowbox/tripbox). 이전판 backup/monitor_before_orange.py
+- (수정) 모든 그래프 축 글자·눈금 색을 회색(#555) 하나로 통일(common.layout), 범례 글자색 고정. 배포 저장소 루트에 .streamlit/config.toml(밝은 테마 고정) 추가 — 보는 사람 브라우저가 어두운 모드여도 같은 색으로 보임

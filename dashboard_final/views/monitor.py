@@ -4,7 +4,7 @@ from plotly.subplots import make_subplots
 import streamlit as st
 
 from common import (
-    BLUE, JUDGE_COLOR, S, SPEED_LABEL, SPEED_WORD, T, TEMP_LABEL,
+    AXIS, BLUE, JUDGE_COLOR, S, SPEED_LABEL, SPEED_WORD, T, TEMP_LABEL,
     box_title, layout, md, seg_all, short,
 )
 
@@ -115,7 +115,8 @@ def render(season, tag):
             # 아래 칸: 냉난방 막대 = 오른쪽 축(y2), 속도 선 = 왼쪽 축(y3, 막대 위에 그려짐)
             fs.update_layout(yaxis2=dict(title_text="냉난방 kW", side="right", showgrid=False),
                              yaxis3=dict(title_text="속도 (km/h)", side="left", overlaying="y2", anchor="x2", tickmode="auto", nticks=5,
-                                         title_font_color="#1f2430", tickfont_color="#1f2430", showgrid=True))
+                                         showgrid=True))
+            fs.update_yaxes(color=AXIS, tickfont=dict(color=AXIS), title_font=dict(color=AXIS))   # 위에서 새로 정한 축도 같은 색
             st.plotly_chart(fs, width="stretch", key=f"seg_{trip}", config={"displayModeBar": False})
         else:
             st.caption("이 트립은 1분 구간 자료가 없어요.")

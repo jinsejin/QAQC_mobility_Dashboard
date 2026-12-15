@@ -26,6 +26,7 @@ PERF_MODEL = "안전 방식 (초반 5분 상위 90%)"   # 대시보드 계산 �
 PERF_BASE = "계절 평균 (기준선)"
 RISK_MODEL = "안전 방식 (상위 90%)"
 N_TRIPS = {"겨울": 36, "여름": 27}           # 학습·검증 트립 수
+AXIS = "#555"   # 그래프 축 글자 색 (모든 그래프 공통)
 UP, DOWN, BLUE, GREY = "#b5651d", "#4f8a2a", "#4a6fa5", "#9aa3ad"
 JUDGE_COLOR = {"정상": BLUE, "주의": "#e0a100", "이상": "#c0392b"}
 
@@ -123,8 +124,11 @@ def layout(fig, h=320, **kw):
                  legend=dict(orientation="h", y=-0.2), font=dict(size=12, color="#333"))
     base_.update(kw)
     fig.update_layout(**base_)
-    fig.update_xaxes(showgrid=True, gridcolor="#f0f0f0", zeroline=False)
-    fig.update_yaxes(showgrid=True, gridcolor="#f0f0f0", zeroline=False)
+    ax = dict(showgrid=True, gridcolor="#f0f0f0", zeroline=False, color=AXIS,   # 모든 축 글자·눈금 같은 색
+              tickfont=dict(color=AXIS), title_font=dict(color=AXIS))
+    fig.update_layout(legend_font_color="#333")   # 테마가 바뀌어도 범례 글자색 고정
+    fig.update_xaxes(**ax)
+    fig.update_yaxes(**ax)
     return fig
 
 
