@@ -145,5 +145,5 @@ def render(season, tag):
                  f"<tr><td>SoC 빨리 줄어든 1분 구간</td><td>{n_fast}개</td><td>-</td></tr></table>")
         st.markdown(f"<div class='sub' style='margin-bottom:8px'>계절 평균과 크게 다른 조건: {md(', '.join(diff)) if diff else '없음'}</div>"
                     + html, unsafe_allow_html=True)
-        st.markdown("<div class='foot'>빨강 = 계절 평균과 40% 넘게(외기온은 3°C 넘게) 다름. 원인이라고 단정하지 않고 함께 볼 조건이에요.</div>",
+        st.markdown("<div class='foot'>빨강 = 계절 평균과 40% 넘게(외기온은 3°C 넘게) 다름.<br>원인이라고 단정하지 않고 함께 볼 조건이에요.</div>",
                     unsafe_allow_html=True)
