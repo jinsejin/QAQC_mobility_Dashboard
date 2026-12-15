@@ -215,8 +215,8 @@ div[data-testid="stButtonGroup"] button[aria-checked="true"] p{font-weight:700;c
 S = st.session_state
 NAV = ["1 전체 분석", "2 에너지 소비 예측", "3 이탈 모니터링"]
 ICON = [":material/analytics:", ":material/bolt:", ":material/monitor_heart:"]
-SUBS = {NAV[0]: ["조건별 소모율", "조건 조합 순위", "계절·냉난방 비교"],
-        NAV[1]: ["예측 결과", "소모율 높은 조합에서 고르기"],
+SUBS = {NAV[0]: ["조건별 소모율", "계절·냉난방 비교"],
+        NAV[1]: ["예측 결과", "조건 조합 순위"],
         NAV[2]: ["트립 관리도", "선택한 트립 1분 흐름"]}
 SUBKEY = {NAV[0]: "p1tab", NAV[1]: "p2tab", NAV[2]: "p3tab"}
 seg_all = T["구간"]
@@ -253,7 +253,7 @@ nl, nr = st.columns([3, 1])
 sub = nl.segmented_control("하위 탭", SUBS[page], default=SUBS[page][0], required=True, key=SUBKEY[page], label_visibility="collapsed")
 with nr.container(key="seasonbox"):
     st.markdown("<div class='sl'>계절</div>", unsafe_allow_html=True)
-    season = st.segmented_control("계절", ["겨울", "여름"], default="겨울", required=True, key="season", label_visibility="collapsed")
+    season = st.segmented_control("계절", ["겨울", "여름"], required=True, key="season", label_visibility="collapsed")
 st.markdown("<hr class='top'>", unsafe_allow_html=True)
 tag = " (참고)" if season == "여름" else ""
 
@@ -316,24 +316,6 @@ if page == NAV[0]:
             st.markdown("<div class='foot'>빨강 = 계절 평균보다 8% 넘게 높음, 파랑 = 5% 넘게 낮음. 세로선 = 계절 평균.</div>", unsafe_allow_html=True)
 
     if sub == SUBS[page][1]:
-        with st.container(border=True):
-            cb = T["조합평균"]
-            cb = cb[(cb["계절"] == season) & (cb["자료 부족"] == "아니오")].sort_values("실제 평균 소모율(Wh/km)", ascending=False)
-            box_title(st, "소모율이 높은 조건 조합 순위", "실제 평균 Wh/km · 30구간·5트립 이상")
-            vmax = cb["실제 평균 소모율(Wh/km)"].max() * 1.15
-            html = ""
-            for i, (_, r_) in enumerate(cb.iterrows(), 1):
-                v = r_["실제 평균 소모율(Wh/km)"]
-                colr = "#d23c3c" if v > a_s * 1.04 else ("#8fb0de" if v < a_s * 0.95 else "#c9ccd4")
-                nm = (f"{TEMP_LABEL[r_['외기온 단계']]} · {SPEED_WORD[r_['속도대']]} · {r_['경사 단계']} · {HEAT[season]} {r_['냉난방'].split(' ')[0]}"
-                      f" · {int(r_['1분 구간수'])}구간 {int(r_['트립수'])}트립")
-                html += (f"<div class='rk'><div class='no'>{i}</div><div><div class='nm'>{md(nm)}</div>"
-                         f"<div class='bk'><div class='bf' style='width:{v / vmax * 100:.1f}%;background:{colr}'></div>"
-                         f"<div class='avg' style='left:{a_s / vmax * 100:.1f}%'></div></div></div><div class='vv'>{v:.0f}</div></div>")
-            st.markdown(html, unsafe_allow_html=True)
-            st.markdown(f"<div class='foot'>세로선 = {season} 평균 {a_s:.0f} Wh/km. 자료가 적은 조합(30구간·5트립 미만)은 뺐어요. 2 에너지 소비 예측 → '소모율 높은 조합에서 고르기'에서 이 조합으로 바로 예측할 수 있어요.</div>", unsafe_allow_html=True)
-
-    if sub == SUBS[page][2]:
         st.write("")
         L2, R2 = st.columns(2, gap="medium")
         SC = {"여름": "#d9822b", "겨울": "#3b6fb6"}
@@ -366,7 +348,7 @@ elif page == NAV[1]:
     st.markdown("<div class='sec'>이 조건으로 얼마나 쓰고 어디까지 가나</div>"
                 "<div class='step'>① 이 조건이면 얼마나 쓰나 → ② 그 숫자를 믿어도 되나</div>", unsafe_allow_html=True)
     c = T["조건"]
-    SUB = ["예측 결과", "소모율 높은 조합에서 고르기"]
+    SUB = SUBS[NAV[1]]
 
     def pick(t_, sp_, sl_, lv_):   # 순위에서 고른 조합을 왼쪽 조건에 넣고 예측 결과로 이동
         S[f"temp_{season}"], S["speed"], S["slope"], S[f"lv_{season}_{t_}"] = t_, sp_, sl_, lv_
@@ -419,10 +401,10 @@ elif page == NAV[1]:
                                 f"<div class='avg' style='left:{a_s / vmax * 100:.1f}%'></div></div></div>"
                                 f"<div class='vv'>{v:.0f}<div class='sub' style='font-weight:400'>예측 {pr:.0f}</div></div></div>",
                                 unsafe_allow_html=True)
-                    q2.button("이 조건으로", key=f"pick_{season}_{i}", on_click=pick,
+                    q2.button("예측", icon=":material/arrow_forward:", key=f"pick_{season}_{i}", on_click=pick,
                               args=(r_["외기온 단계"], r_["속도대"], r_["경사 단계"], lv_), width="stretch")
                 st.markdown(f"<div class='foot'>오른쪽 큰 숫자 = 실제 평균, 그 아래 = 같은 조건의 모델 예측(출발 5분 이후). 세로선 = {season} 평균 {a_s:.0f} Wh/km. "
-                            "'이 조건으로'를 누르면 왼쪽 조건이 바뀌고 예측 결과로 넘어가요. 운행 거리·출발 잔량은 그대로예요.</div>",
+                            "'예측'을 누르면 왼쪽 조건이 바뀌고 예측 결과로 넘어가요. 운행 거리·출발 잔량은 그대로예요.</div>",
                             unsafe_allow_html=True)
         else:
             msg = {"갈 수 있음": f"도착 후 {GREEN:.0f}% 이상 남음", "주의": f"도착 잔량 {RED:.0f}~{GREEN:.0f}%",
@@ -439,6 +421,15 @@ elif page == NAV[1]:
                     else "100%로도 모자람 → 중간 충전", "#c0392b")
             else:
                 kpi(k[3], "필요한 최소 출발 SoC", f"{need:.0f}", "%", f"현재 {soc}%로 충분")
+            st.write("")
+            with st.container(border=True):
+                parts = [("주행", drive_wh, "#8a8d99"), ("출발 5분 냉난방", h5, "#d23c3c"), ("5분 이후 냉난방", hl, "#e88b87")]
+                bar = "".join(f"<div style='width:{w / tot * 100:.2f}%;background:{cl};color:#fff;text-align:center;font-size:.8rem;"
+                              f"line-height:28px;overflow:hidden;white-space:nowrap'>{w / tot * 100:.0f}%</div>" for _, w, cl in parts if w > 0)
+                leg = " &nbsp; ".join(f"<span style='color:{cl}'>■</span> {n_} <b>{w / tot * 100:.0f}%</b> ({w / 1000:.2f} kWh)" for n_, w, cl in parts)
+                st.markdown(f"<div class='bt'><span>에너지가 어디에 쓰이나</span><span class='btr'>{dist} km · 합계 {tot / 1000:.2f} kWh</span></div>"
+                            f"<div style='display:flex;gap:2px;border-radius:6px;overflow:hidden'>{bar}</div>"
+                            f"<div class='sub' style='margin-top:8px;font-size:.88rem'>{leg}</div>", unsafe_allow_html=True)
             st.write("")
             with st.container(border=True):
                 box_title(st, "① 거리별 도착 SoC", f"냉난방이 필요 에너지의 {(h5 + hl) / tot * 100:.0f}%")
