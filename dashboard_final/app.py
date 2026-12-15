@@ -221,7 +221,7 @@ div[data-testid="stButtonGroup"] button[role="radio"]{border:none !important;bac
 div[data-testid="stButtonGroup"] button p{font-size:.95rem}
 div[data-testid="stButtonGroup"] button[aria-checked="true"]{background:#fff !important;color:#d23c3c !important;box-shadow:0 1px 3px rgba(0,0,0,.1) !important}
 div[data-testid="stButtonGroup"] button[aria-checked="true"] p{font-weight:700;color:#d23c3c}
-.st-key-seasonbox{align-items:flex-end}
+.st-key-seasonbox{align-items:flex-end;position:relative;top:-8px}
 .sl{font-size:.8rem;color:#666;margin-bottom:-6px;text-align:right;padding-right:8px}
 .st-key-seasonbox label p{font-size:.8rem;color:#666}
 </style>""", unsafe_allow_html=True)
@@ -265,10 +265,10 @@ if page == NAV[2]:
         if S.get(f"lastclick_{S['season']}") != _c:
             S[f"lastclick_{S['season']}"] = _c
             S[f"trip_{S['season']}"] = _c
-st.markdown("<h1 class='ttl'>BMW i3 주행 조건별 에너지 소모</h1>", unsafe_allow_html=True)
-st.markdown(f"<div class='subttl'>TUM 실주행 기록 · 학습 {seg_all['트립'].nunique()}트립, 1분 구간 {len(seg_all):,}개 "
+nl, nr = st.columns([3, 1], vertical_alignment="center")
+nl.markdown("<h1 class='ttl'>BMW i3 주행 조건별 에너지 소모</h1>", unsafe_allow_html=True)
+nl.markdown(f"<div class='subttl'>TUM 실주행 기록 · 학습 {seg_all['트립'].nunique()}트립, 1분 구간 {len(seg_all):,}개 "
             f"(겨울 {N_TRIPS['겨울']}트립 · 여름 {N_TRIPS['여름']}트립)</div>", unsafe_allow_html=True)
-nl, nr = st.columns([3, 1])
 with nr.container(key="seasonbox"):
     season = st.segmented_control("계절", ["겨울", "여름"], required=True, key="season", label_visibility="collapsed")
 st.markdown("<hr class='top'>", unsafe_allow_html=True)
