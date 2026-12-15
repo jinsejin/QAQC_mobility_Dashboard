@@ -19,12 +19,23 @@ from views import monitor, overview, predict  # noqa: E402
 
 init_state()
 
-# ---- 사이드바: 페이지 메뉴 ----
+# ---- 사이드바: 페이지 메뉴 (접으면 아이콘만 남는 좁은 메뉴) ----
+S.setdefault("mini", False)
+
+
+def toggle_mini():
+    S["mini"] = not S["mini"]
+
+
+if S["mini"]:   # 좁은 메뉴: 폭을 줄이고 글자를 숨김 (아이콘에 마우스를 올리면 페이지 이름이 보임)
+    st.markdown("<style>" + (HERE / "style_mini.css").read_text(encoding="utf-8") + "</style>", unsafe_allow_html=True)
 sb = st.sidebar
+sb.button("메뉴 접기" if not S["mini"] else "메뉴 펼치기", key="mini_btn", on_click=toggle_mini, width="stretch",
+          icon=":material/keyboard_double_arrow_left:" if not S["mini"] else ":material/keyboard_double_arrow_right:")
 sb.markdown("<div class='sb-title'>BMW i3 에너지 소모</div>", unsafe_allow_html=True)
 for p_, ic_ in zip(NAV, ICON):
     sb.button(p_, icon=ic_, key=f"nav_{p_}", type="primary" if S["pg"] == p_ else "secondary",
-              on_click=go_page, args=(p_,), width="stretch")
+              on_click=go_page, args=(p_,), width="stretch", help=p_ if S["mini"] else None)
 page = S["pg"]
 
 if page == NAV[2]:
@@ -38,11 +49,6 @@ nl.markdown(f"<div class='subttl'>TUM 실주행 기록 · 학습 {seg_all['트�
 with nr.container(key="seasonbox"):
     season = st.segmented_control("계절", ["겨울", "여름"], required=True, key="season", label_visibility="collapsed")
 st.markdown("<hr class='top'>", unsafe_allow_html=True)
-with st.container(key="topnav"):   # 사이드바를 접었을 때만 보이는 페이지 메뉴 (CSS로 표시/숨김)
-    tn = st.columns(len(NAV) + 2, gap="small")
-    for i_, (p_, ic_) in enumerate(zip(NAV, ICON)):
-        tn[i_].button(p_, icon=ic_, key=f"top_{p_}", type="primary" if S["pg"] == p_ else "secondary",
-                      on_click=go_page, args=(p_,), width="stretch")
 tag = " (참고)" if season == "여름" else ""
 
 # ---- 페이지 그리기 ----

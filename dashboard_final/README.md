@@ -75,3 +75,4 @@
 - (수정) 3페이지: 속도 선 진한 주황(#d35400), 속도 축 글자 검은색. 1분 흐름 카드와 트립 요약 카드 높이 맞춤(그래프 480px, CSS flowbox/tripbox). 이전판 backup/monitor_before_orange.py
 - (수정) 모든 그래프 축 글자·눈금 색을 회색(#555) 하나로 통일(common.layout), 범례 글자색 고정. 배포 저장소 루트에 .streamlit/config.toml(밝은 테마 고정) 추가 — 보는 사람 브라우저가 어두운 모드여도 같은 색으로 보임
 - (수정) 2페이지 조건 카드: 박스 높이는 그대로 두고 입력칸을 위아래로 고르게 배치해 아래 빈 공간 없앰(style.css filterbox space-between)
+- (변경) 사이드바 '메뉴 접기' 버튼: 누르면 아이콘만 남는 좁은 메뉴(76px, style_mini.css), 아이콘에 마우스를 올리면 페이지 이름. 기본 접기 버튼과 접힘 때 상단 메뉴는 삭제. 이전판 backup/app_before_rail.py, style_before_rail.css

@@ -52,11 +52,6 @@ hr.top{border:none;border-top:1px solid #e2e4e8;margin:6px 0 14px}
 .rk .no{color:#666;font-size:.9rem}.rk .nm{font-size:.85rem;color:#333;margin-bottom:3px}.rk .vv{font-weight:700;text-align:right}
 .chip{display:inline-block;padding:6px 12px;border-radius:8px;font-size:.88rem;margin:0 6px 6px 0}
 .banner{border-radius:12px;padding:16px 20px;margin-bottom:12px}
-body:has([data-testid="stSidebar"][data-collapsed="false"]) .st-key-topnav{display:none}
-.st-key-topnav{margin-bottom:6px}
-.st-key-topnav button{border-radius:10px;min-height:38px}
-.st-key-topnav button[kind="primary"]{background:#1f2430 !important;border-color:#1f2430 !important;color:#fff !important}
-.st-key-topnav button[kind="secondary"]{background:#fff !important;border:1px solid #dde0e6 !important;color:#333 !important}
 [data-testid="stLayoutWrapper"]:has(> .st-key-filterbox){flex:1 1 auto}
 .st-key-filterbox{height:100%;justify-content:space-between}   /* 박스 높이는 그대로, 입력칸을 위아래로 고르게 */
 [data-testid="stColumn"]:has(.st-key-usebox) .banner{margin-bottom:16px}
@@ -91,3 +86,8 @@ div[data-testid="stButtonGroup"] button[aria-checked="true"] p{font-weight:700;c
 /* 3페이지 아래 줄: 1분 흐름 카드와 트립 요약 카드 높이 맞춤 */
 [data-testid="stLayoutWrapper"]:has(> .st-key-flowbox),[data-testid="stLayoutWrapper"]:has(> .st-key-tripbox){flex:1 1 auto}
 .st-key-flowbox,.st-key-tripbox{height:100%}
+/* 사이드바: 기본 접기 버튼 대신 '메뉴 접기' 버튼 사용 (접으면 아이콘만 남음) */
+[data-testid="stSidebarCollapseButton"]{display:none !important}
+section[data-testid="stSidebar"] .st-key-mini_btn button{background:transparent;border:none;justify-content:flex-start}
+section[data-testid="stSidebar"] .st-key-mini_btn button p{font-size:.85rem;color:#9aa3b5}
+section[data-testid="stSidebar"] .st-key-mini_btn{margin-bottom:6px}
