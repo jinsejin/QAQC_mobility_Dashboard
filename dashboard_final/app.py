@@ -69,13 +69,12 @@ def energy(r, L):
     return drive, h5, hl, minutes
 
 
-def used_pct(r, L, safe=True):
-    tot = sum(energy(r, L)[:3]) / WH
-    return tot * MARGIN if safe else tot
+def used_pct(r, L):
+    return sum(energy(r, L)[:3]) / WH
 
 
 def max_distance(r, soc, reserve):
-    """안전 판단 사용 배터리로 도착 SoC가 reserve 이상 남는 최대 거리 (0.1 km 단위, 최대 400 km)"""
+    """예측 사용 배터리로 도착 SoC가 reserve 이상 남는 최대 거리 (0.1 km 단위, 최대 400 km)"""
     if soc <= reserve:
         return 0.0
     grid = np.arange(0.1, 400.01, 0.1)
@@ -204,82 +203,46 @@ if S["page"] == 1:
     st.markdown(md(f"<span class='lab'>{cond_txt} · {dist} km · 현재 SoC {soc}%</span>"), unsafe_allow_html=True)
     drive_wh, h5, hl, minutes = energy(r, dist)
     tot = drive_wh + h5 + hl
-    use_p, use_s = tot / WH, tot / WH * MARGIN
-    arr_p, arr_s = soc - use_p, soc - use_s
-    need = use_s + reserve
+    use_p = tot / WH
+    arr_p = soc - use_p
+    need = use_p + reserve
     mx = max_distance(r, soc, reserve)
-    sig, sig_c = signal(arr_s)
-    pred_rate = r["주행 소모율 일반(Wh/km)"] + r["5분 이후 난방 전력(kW)"] * 1000 / r["속도대 평균 속도(km/h)"]
+    sig, sig_c = signal(arr_p)
 
-    k = st.columns(5)
-    card(k[0], "필요 에너지", f"{tot / 1000:.2f} kWh", f"예측 {use_p:.1f}%p · 여유 포함 {use_s:.1f}%p")
-    card(k[1], "예상 도착 SoC", f"{arr_p:.1f}%", f"예측 그대로 썼을 때 · 운전 약 {minutes:.0f}분")
-    card(k[2], f"안전 도착 SoC (예측 × {MARGIN})", f"{arr_s:.1f}%", f"{sig} (초록 {GREEN:.0f}% 이상 · 빨강 {RED:.0f}% 미만)", sig_c)
-    card(k[3], "갈 수 있는 최대 거리", f"{mx:.0f} km", f"이 조건 유지, 여유 포함, 도착 SoC {reserve}% 남김")
-    if arr_s < reserve:
-        card(k[4], "필요한 최소 출발 SoC", f"{need:.0f}%", f"지금보다 {need - soc:.0f}%p 더 충전" if need <= 100
+    k = st.columns(4)
+    card(k[0], "필요 에너지", f"{tot / 1000:.2f} kWh", f"SoC {use_p:.1f}%p · 운전 약 {minutes:.0f}분")
+    card(k[1], "예상 도착 SoC", f"{arr_p:.1f}%", f"{sig} (초록 {GREEN:.0f}% 이상 · 빨강 {RED:.0f}% 미만)", sig_c)
+    card(k[2], "갈 수 있는 최대 거리", f"{mx:.0f} km", f"이 조건 유지, 도착 SoC {reserve}% 남김")
+    if arr_p < reserve:
+        card(k[3], "필요한 최소 출발 SoC", f"{need:.0f}%", f"지금보다 {need - soc:.0f}%p 더 충전" if need <= 100
              else "100% 충전으로도 모자람 → 중간 충전 필요", "#c0392b")
     else:
-        card(k[4], "필요한 최소 출발 SoC", f"{need:.0f}%", "현재 SoC로 충분")
+        card(k[3], "필요한 최소 출발 SoC", f"{need:.0f}%", "현재 SoC로 충분")
     if few:
         st.warning(f"학습 자료가 적은 조건이에요 ({n_seg}구간 · {n_trip}트립, 기준: 30구간·5트립 미만). 값은 각 조건 효과를 더해 추정한 참고값입니다.")
-    if season == "여름" and level == "낮음":
-        st.warning("여름 냉난방 '낮음'은 과거 트립 중 3개가 여유 20%로도 조금 모자랐어요 (5_멈출위험_시뮬레이션). 여유를 더 두세요.")
 
-    TABS = st.tabs(["거리별 도착 SoC", "비슷한 과거 구간", "영향 요인", "예측 신뢰도"])
+    TABS = st.tabs(["거리별 도착 SoC", "영향 요인 · 예측 신뢰도"])
 
     # ---- 거리별 도착 SoC ----
     with TABS[0]:
-        headline(st, f"{dist} km를 가면 SoC를 <b>{use_p:.1f}%p</b> 써요(여유 포함 {use_s:.1f}%p). 안전 도착 SoC는 <b>{arr_s:.0f}%</b>로 <b>{sig}</b>, "
+        headline(st, f"{dist} km를 가면 SoC를 <b>{use_p:.1f}%p</b> 써서 도착 SoC는 <b>{arr_p:.0f}%</b>(<b>{sig}</b>), "
                      f"이 조건이면 최대 <b>{mx:.0f} km</b>까지 갈 수 있어요. 필요 에너지 중 냉난방이 <b>{(h5 + hl) / tot * 100:.0f}%</b>예요.")
         Ls = np.arange(0, 101, 1.0)
-        sp = [soc - used_pct(r, L, False) for L in Ls]
-        ss = [soc - used_pct(r, L, True) for L in Ls]
+        sp = [soc - used_pct(r, L) for L in Ls]
         f = go.Figure()
         f.add_hrect(y0=0, y1=RED, fillcolor="#c0392b", opacity=.07, line_width=0)
         f.add_hrect(y0=RED, y1=GREEN, fillcolor="#e0a100", opacity=.07, line_width=0)
         f.add_trace(go.Scatter(x=Ls, y=sp, name="예상 도착 SoC", line=dict(color=BLUE, width=3)))
-        f.add_trace(go.Scatter(x=Ls, y=ss, name=f"안전 도착 SoC (×{MARGIN})", line=dict(color=UP, width=3, dash="dash")))
         f.add_hline(y=reserve, line=dict(color="#555", dash="dot"), annotation_text=f"남길 최소 SoC {reserve}%")
         f.add_vline(x=dist, line=dict(color="#222"), annotation_text=f"입력 거리 {dist} km")
         if 0 < mx <= 100:
-            f.add_vline(x=mx, line=dict(color=UP, dash="dot"), annotation_text=f"최대 {mx:.0f} km", annotation_position="bottom right")
-        layout(f, 360, title="이동 거리별 도착 SoC", xaxis_title="이동 거리 (km)", yaxis_title="도착 SoC (%)")
-        f.update_yaxes(range=[min(-5, min(ss) - 2), 100])
+            f.add_vline(x=mx, line=dict(color=BLUE, dash="dot"), annotation_text=f"최대 {mx:.0f} km", annotation_position="bottom right")
+        layout(f, 360, title="이동 거리별 예상 도착 SoC", xaxis_title="이동 거리 (km)", yaxis_title="도착 SoC (%)", showlegend=False)
+        f.update_yaxes(range=[min(-5, min(sp) - 2), 100])
         st.plotly_chart(f, width="stretch")
 
-    # ---- 비슷한 과거 구간 ----
+    # ---- 영향 요인 (그래프) · 예측 신뢰도 (MAE·MAPE) ----
     with TABS[1]:
-        seg = T["구간"]
-        base_q = (seg["계절"] == season) & (~seg["출발 후 5분 이내"].astype(str).str.lower().eq("true"))
-        steps = [("외기온·속도대·경사·냉난방 모두 같음", (seg["외기온 단계"] == temp) & (seg["속도대"] == speed) &
-                  (seg["경사 단계"] == slope) & (seg["냉난방 단계"] == LEVEL_FULL[season][level])),
-                 ("경사만 빼고 같음", (seg["외기온 단계"] == temp) & (seg["속도대"] == speed) & (seg["냉난방 단계"] == LEVEL_FULL[season][level])),
-                 ("속도대·냉난방만 같음", (seg["속도대"] == speed) & (seg["냉난방 단계"] == LEVEL_FULL[season][level]))]
-        for how, q in steps:
-            sim = seg[base_q & q]
-            if len(sim) >= 30 and sim["트립"].nunique() >= 5:
-                break
-        real = sim["실제 에너지(Wh)"].sum() / sim["이동 거리(km)"].sum() if len(sim) else np.nan
-        if len(sim):
-            headline(st, f"예측 <b>{pred_rate:.0f} Wh/km</b> vs 비슷한 과거 구간 실제 <b>{real:.0f} Wh/km</b> "
-                         f"({len(sim)}구간 · {sim['트립'].nunique()}트립). 예측이 실제보다 {abs(pred_rate / real - 1) * 100:.0f}% {'높아요' if pred_rate > real else '낮아요'}.")
-            f = go.Figure(go.Histogram(x=sim["실제 소모율"], nbinsx=25, marker_color="#9fbbe0", name="과거 1분 구간"))
-            f.add_vline(x=pred_rate, line=dict(color=UP, width=3), annotation_text=f"예측 {pred_rate:.0f}")
-            f.add_vline(x=real, line=dict(color=BLUE, width=3, dash="dash"), annotation_text=f"실제 평균 {real:.0f}",
-                        annotation_position="bottom right")
-            layout(f, 320, title=f"비슷한 과거 1분 구간의 실제 소모율 분포 (n = {len(sim)}구간 · {sim['트립'].nunique()}트립)",
-                   xaxis_title="소모율 (Wh/km)", yaxis_title="구간 수", showlegend=False)
-            st.plotly_chart(f, width="stretch")
-            tr = (sim.groupby("트립").agg(구간수=("구간번호", "size"), 거리=("이동 거리(km)", "sum"), 에너지=("실제 에너지(Wh)", "sum"))
-                  .assign(**{"실제 소모율(Wh/km)": lambda d: (d["에너지"] / d["거리"]).round(0)})
-                  .sort_values("구간수", ascending=False).head(6).reset_index())
-            tr["거리"] = tr["거리"].round(1)
-        else:
-            headline(st, "이 조건과 비슷한 과거 구간이 없어요. 예측값만 참고하세요.")
-
-    # ---- 영향 요인 (수치만) ----
-    with TABS[2]:
         cs = c[(c["계절"] == season) & (c["경사 단계"] == "평지") & (c["5분 이후 난방"] == "보통")]
         D = cs.pivot(index="외기온 단계", columns="속도대", values="주행 소모율 일반(Wh/km)")
         V = cs.groupby("속도대")["속도대 평균 속도(km/h)"].first()
@@ -290,15 +253,7 @@ if S["page"] == 1:
                (f"속도대 {SPEED_LABEL[speed]}", (D.loc[temp, speed] - D.loc[temp].mean()) + Pbar * 1000 * (1 / V[speed] - inv_bar)),
                (f"냉난방 {level}", (P[level] - Pbar) * 1000 / V[speed]),
                (f"경사 {slope}", r["주행 소모율 일반(Wh/km)"] - D.loc[temp, speed])]
-        top_ = max(FAC, key=lambda x: abs(x[1]))
         tot_ = sum(v for _, v in FAC)
-        headline(st, f"{season} 기준 평균 {base:.0f} Wh/km 대비 예측은 <b>{tot_ / base * 100:+.0f}%</b>. "
-                     f"가장 크게 기여한 요인은 <b>{top_[0]} ({top_[1] / base * 100:+.0f}%)</b>예요.")
-        k = st.columns(6)
-        card(k[0], f"{season} 기준 평균", f"{base:.0f}", "Wh/km")
-        for col_, (nm, v) in zip(k[1:5], FAC):
-            card(col_, nm, f"{v / base * 100:+.1f}%", f"{v:+.1f} Wh/km", UP if v > 0.05 else (DOWN if v < -0.05 else "#222"))
-        card(k[5], "예측 소모율", f"{base + tot_:.0f}", f"Wh/km · 기준 대비 {tot_ / base * 100:+.1f}%", BLUE)
         # 요인별 기여 그래프: 기준 평균에서 출발해 요인마다 얼마나 올리고(주황) 내렸는지(초록)
         fac_s = sorted(FAC, key=lambda x: abs(x[1]), reverse=True) + [("합계 → 예측", tot_)]
         labs = [n for n, _ in fac_s]
@@ -317,23 +272,14 @@ if S["page"] == 1:
         f.update_xaxes(range=[-lim, lim])
         f.update_yaxes(autorange="reversed")
         st.plotly_chart(f, width="stretch")
-        st.caption("기준 평균 = 같은 계절 평지의 외기온·속도대 평균 + 냉난방 세 단계 평균. 요인끼리 겹치므로 '원인'이 아니라 '기여한 요인'으로 읽어 주세요. 출발 5분은 제외.")
 
-    # ---- 예측 신뢰도 (수치만) ----
-    with TABS[3]:
         pf = T["성능"]
         m_ = pf[(pf["방법"] == PERF_MODEL) & (pf["계절"] == season)].iloc[0]
         b_ = pf[(pf["방법"] == PERF_BASE) & (pf["계절"] == season)].iloc[0]
-        rk = T["위험"]
-        rk_ = rk[(rk["계절"] == season) & (rk["방법"] == RISK_MODEL) & (rk["5분 이후 난방"] == level)].iloc[0]
-        headline(st, f"처음 보는 트립에서 평균 <b>{m_['트립 MAPE']:.1f}%</b> 틀렸어요(계절 평균만 쓰면 {b_['트립 MAPE']:.1f}%). "
-                     f"대신 실제보다 적게 예측한 트립이 <b>{b_['덜 예측한 트립%']:.0f}% → {m_['덜 예측한 트립%']:.0f}%</b>로 줄었어요.")
-        k = st.columns(4)
-        card(k[0], "트립 평균 오차율 (MAPE)", f"{m_['트립 MAPE']:.1f}%", f"계절 평균만 쓸 때 {b_['트립 MAPE']:.1f}%")
-        card(k[1], "1분 구간 평균 오차 (MAE)", f"{m_['MAE']:.1f} Wh/km", f"계절 평균만 쓸 때 {b_['MAE']:.1f} ({(m_['MAE'] / b_['MAE'] - 1) * 100:+.0f}%)")
-        card(k[2], "실제보다 적게 예측한 트립", f"{m_['덜 예측한 트립%']:.0f}%", f"계절 평균만 쓸 때 {b_['덜 예측한 트립%']:.0f}% · {season} {N_TRIPS[season]}트립 중")
-        card(k[3], f"여유 {MARGIN}배로도 모자란 트립 (냉난방 {level})", f"{rk_['20% 여유로도 부족(트립)']:.0f}개",
-             f"최대 부족 {rk_['최대 부족(%p)']:.1f}%p · {season} {N_TRIPS[season]}트립 중")
+        st.markdown(f"**예측 신뢰도** · {season} {N_TRIPS[season]}트립, 처음 보는 트립으로 검증")
+        k = st.columns(2)
+        card(k[0], "1분 구간 평균 오차 (MAE)", f"{m_['MAE']:.1f} Wh/km", f"계절 평균만 쓸 때 {b_['MAE']:.1f} ({(m_['MAE'] / b_['MAE'] - 1) * 100:+.0f}%)")
+        card(k[1], "트립 평균 오차율 (MAPE)", f"{m_['트립 MAPE']:.1f}%", f"계절 평균만 쓸 때 {b_['트립 MAPE']:.1f}%")
 
 # ======================================================================
 # 2페이지: 정상 범위 이탈 모니터링
