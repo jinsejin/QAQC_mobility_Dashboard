@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from common import (
+    C_GREY, C_HIGH, C_LOW,
     HEAT, LEVELS, N_TRIPS, PERF_BASE, PERF_MODEL, SPEEDS,
     SPEED_WORD, T, TEMPS, TEMP_LABEL, WH, bar_rows,
     box_title, go_trip, kpi, md, pick, seg_all,
@@ -72,7 +73,7 @@ def render(season, tag):
                     nm = TEMP_LABEL.get(nm, f"{SPEED_WORD[nm]} ({nm})" if nm in SPEED_WORD else nm)
                     if g == "냉난방":
                         nm = nm.replace(")", " kW)")
-                    colr = "#d23c3c" if v > a_s * 1.05 else ("#8fb0de" if v < a_s * 0.95 else "#c9ccd4")
+                    colr = C_HIGH if v > a_s * 1.05 else (C_LOW if v < a_s * 0.95 else C_GREY)
                     items.append((nm, v, colr, f"{int(r_['1분 구간수'])}구간 · {int(r_['트립수'])}트립"))
                 return h + bar_rows(items, vmax, a_s)
 
@@ -92,7 +93,7 @@ def render(season, tag):
             for i, (_, r_) in enumerate(cb.iterrows(), 1):
                 v = r_["실제 평균 소모율(Wh/km)"]
                 lv_ = r_["냉난방"].split(" ")[0]
-                colr = "#d23c3c" if v > a_s * 1.04 else ("#8fb0de" if v < a_s * 0.95 else "#c9ccd4")
+                colr = C_HIGH if v > a_s * 1.04 else (C_LOW if v < a_s * 0.95 else C_GREY)
                 nm = (f"{TEMP_LABEL[r_['외기온 단계']]} · {SPEED_WORD[r_['속도대']]} · {r_['경사 단계']} · {HEAT[season]} {lv_}"
                       f"<small>{int(r_['1분 구간수'])}구간 · {int(r_['트립수'])}트립</small>")
                 q1, q2 = st.columns([9, 1], vertical_alignment="center", gap="small")

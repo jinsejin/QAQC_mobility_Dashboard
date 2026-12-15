@@ -5,7 +5,8 @@ from plotly.subplots import make_subplots
 import streamlit as st
 
 from common import (
-    AXIS, BLUE, JUDGE_COLOR, S, SPEED_LABEL, SPEED_WORD, T, TEMP_LABEL,
+    C_BASE, C_BG, C_GREY, C_HIGH, C_LINE, C_LOW, C_WARN,
+    AXIS, S, SPEED_LABEL, SPEED_WORD, T, TEMP_LABEL,
     box_title, layout, md, seg_all, short,
 )
 
@@ -50,38 +51,36 @@ def render(season, tag):
     trip = S[tkey]
 
     with st.container(border=True):
-        box_title(st, "트립별 예측 대비 실제 소모 (%)", f"<span style='color:{BLUE}'>●</span> 정상 &nbsp;<span style='color:#e0a100'>●</span> 주의(±2σ) &nbsp;"
-                  f"<span style='color:#c0392b'>●</span> 이탈(±3σ) &nbsp;○ 경계 근처 &nbsp;◯ 선택한 트립 &nbsp;<span style='color:#7b5ea7'>╌</span> 추세")
+        box_title(st, "트립별 예측 대비 실제 소모 (%)", f"<span style='color:{C_BASE}'>●</span> 정상 &nbsp;<span style='color:{C_HIGH}'>●</span> 예측보다 많이 씀 &nbsp;"
+                  f"<span style='color:{C_LOW}'>●</span> 예측보다 적게 씀 &nbsp;┆ 주의 ±2σ &nbsp;╎ 이탈 ±3σ(큰 점) &nbsp;○ 경계 근처 &nbsp;"
+                  f"<span style='color:{C_LINE}'>╌</span> 추세")
         f = go.Figure()
-        f.add_hrect(y0=z["경고상"], y1=z["UCL"], fillcolor="#c0392b", opacity=.06, line_width=0)
-        f.add_hrect(y0=z["LCL"], y1=z["경고하"], fillcolor="#c0392b", opacity=.06, line_width=0)
+        f.add_hrect(y0=z["경고상"], y1=z["UCL"], fillcolor=C_GREY, opacity=.25, line_width=0)
+        f.add_hrect(y0=z["LCL"], y1=z["경고하"], fillcolor=C_GREY, opacity=.25, line_width=0)
         for y, dsh in [(z["UCL"], "dash"), (z["LCL"], "dash"), (z["경고상"], "dot"), (z["경고하"], "dot")]:
-            f.add_hline(y=y, line=dict(color="#c0392b", dash=dsh, width=1))
-        f.add_hline(y=z["중심선"], line=dict(color="#666", width=1))
+            f.add_hline(y=y, line=dict(color="#8a8d99", dash=dsh, width=1))
+        f.add_hline(y=z["중심선"], line=dict(color="#8a8d99", width=1))
         x = [short(t) for t in mg["트립"]]
-        for j in ["정상", "주의", "이상"]:
-            s_ = mg[(mg["판정"] == j) & (mg["경계 근처"] != "예")]
-            lab = [f"{short(t)} {v:+.1f}%" if j != "정상" else "" for t, v in s_[["트립", "차이(%)"]].values]
-            f.add_trace(go.Scatter(x=[short(t) for t in s_["트립"]], y=s_["차이(%)"], mode="markers+text", text=lab,
-                                   textposition="middle right", textfont=dict(size=11, color="#555"),
-                                   marker=dict(size=11, color=JUDGE_COLOR[j]), customdata=s_[["트립", "실제(Wh/km)", "예측(Wh/km)"]],
-                                   hovertemplate="%{customdata[0]}<br>차이 %{y:+.1f}%<br>실제 %{customdata[1]:.0f} · 예측 %{customdata[2]:.0f} Wh/km<extra></extra>"))
-        nb = mg[mg["경계 근처"] == "예"]
-        if len(nb):
-            f.add_trace(go.Scatter(x=[short(t) for t in nb["트립"]], y=nb["차이(%)"], mode="markers+text",
-                                   marker=dict(size=11, color="white", line=dict(color=JUDGE_COLOR[nb['판정'].iloc[0]] if nb['판정'].iloc[0] != "정상" else BLUE, width=2)),
-                                   text=[f"{short(t)} {v:+.1f}%" for t, v in nb[["트립", "차이(%)"]].values], textposition="middle right",
-                                   textfont=dict(size=11, color="#555"), customdata=nb[["트립", "실제(Wh/km)", "예측(Wh/km)"]],
-                                   hovertemplate="%{customdata[0]} (경계 근처)<br>차이 %{y:+.1f}%<extra></extra>"))
+        # 점 색 = 방향(많이 씀 빨강 / 적게 씀 남색 / 정상 연파랑), 크기 = 정도(이탈은 큰 점), 경계 근처는 속 빈 점
+        near = (mg["경계 근처"] == "예").values
+        out_ = (mg["판정"] != "정상").values | near
+        col = np.where(~out_, C_BASE, np.where(mg["차이(%)"] > z["중심선"], C_HIGH, C_LOW)).tolist()
+        size = np.where(mg["판정"] == "이상", 16, 11).tolist()
+        lab = [f"{short(t)} {v:+.1f}%" if o else "" for t, v, o in zip(mg["트립"], mg["차이(%)"], out_)]
+        f.add_trace(go.Scatter(x=x, y=mg["차이(%)"], mode="markers+text", text=lab, textposition="middle right",
+                               textfont=dict(size=11, color="#555"),
+                               marker=dict(size=size, opacity=1, color=["white" if n_ else c_ for n_, c_ in zip(near, col)], line=dict(color=col, width=[2 if n_ else 0 for n_ in near])),
+                               customdata=mg[["트립", "실제(Wh/km)", "예측(Wh/km)"]],
+                               hovertemplate="%{customdata[0]}<br>차이 %{y:+.1f}%<br>실제 %{customdata[1]:.0f} · 예측 %{customdata[2]:.0f} Wh/km<extra></extra>"))
         # 추세선: 트립 이름 순(= 날짜 순) 위치에 대한 직선 회귀. 기울기 = 트립 10개 지날 때 바뀌는 %p
         xi = np.arange(len(mg))
         b1, b0 = np.polyfit(xi, mg["차이(%)"], 1)
         f.add_trace(go.Scatter(x=x, y=b0 + b1 * xi, mode="lines", hoverinfo="skip",
-                               line=dict(color="#7b5ea7", width=2, dash="dash")))
+                               line=dict(color=C_LINE, width=1.5, dash="dash")))
         sel = mg[mg["트립"] == trip]
         f.add_trace(go.Scatter(x=[short(trip)], y=sel["차이(%)"], mode="markers", hoverinfo="skip",
-                               marker=dict(size=19, color="rgba(0,0,0,0)", line=dict(color="#222", width=2.5))))
-        layout(f, 330, showlegend=False, margin=dict(l=10, r=10, t=10, b=10), yaxis_title="예측 대비 (%)")
+                               marker=dict(size=19, color="rgba(0,0,0,0)", line=dict(color=C_LINE, width=2.5))))
+        layout(f, 330, showlegend=False, margin=dict(l=10, r=10, t=10, b=10), yaxis_title="예측 대비 (%)", plot_bgcolor=C_BG)
         f.update_yaxes(ticksuffix="%", range=[min(z["LCL"], mg["차이(%)"].min()) - 8, max(z["UCL"], mg["차이(%)"].max()) + 8])
         f.update_xaxes(showgrid=False, showticklabels=False, categoryorder="array", categoryarray=x)
         st.plotly_chart(f, width="stretch", on_select="rerun", selection_mode="points", key=f"cc_{season}", config={"displayModeBar": False})
@@ -97,7 +96,7 @@ def render(season, tag):
     with L_.container(border=True, key="flowbox"):
         box_title(st, f"{trip} 1분 단위 흐름 · 실제 {tr['실제(Wh/km)']:.0f} / 예측 {tr['예측(Wh/km)']:.0f} Wh/km")
         if len(ts):
-            CAP = 500   # 위 그래프 상한 (넘는 값은 잘라 표시, 마우스를 올리면 실제 값)
+            CAP, FLOOR = 500, -250   # 위 그래프 상한 (넘는 값은 잘라 표시, 마우스를 올리면 실제 값)
             x = ts["구간번호"]
             real, pred = ts["실제 소모율"], ts["교차검증 예측 소모율"]
             hov = (ts["외기온 단계"].map(TEMP_LABEL) + " · " + ts["속도대"].map(SPEED_LABEL) + " · " + ts["경사 단계"] + " · 냉난방 "
@@ -106,27 +105,28 @@ def render(season, tag):
                                specs=[[{}], [{"secondary_y": True}]])
             # 위: 1분 구간 소모율 막대(실제) + 예측 선. 많이 쓴 구간은 빨강
             hi = ts["에너지 판정"] == "많이 씀"
-            for m_, nm, cl in [(~hi, "실제 소모율", "#9fb4d6"), (hi, "에너지 많이 씀", "#d23c3c")]:
+            neg = (real < 0) & ~hi
+            for m_, nm, cl in [(~hi & ~neg, "실제 소모율", C_BASE), (neg, "회생 우세(음수)", C_LOW), (hi, "에너지 많이 씀", C_HIGH)]:
                 if m_.any():
-                    fs.add_trace(go.Bar(x=x[m_], y=real[m_].clip(upper=CAP), marker_color=cl, name=nm,
+                    fs.add_trace(go.Bar(x=x[m_], y=real[m_].clip(lower=FLOOR, upper=CAP), marker_color=cl, name=nm,
                                         customdata=np.stack([real[m_], hov[m_]], axis=-1),
                                         hovertemplate="%{x}분째 실제 %{customdata[0]:.0f} Wh/km<br>%{customdata[1]}<extra></extra>"), row=1, col=1)
-            fs.add_trace(go.Scatter(x=x, y=pred.clip(upper=CAP), mode="lines", line=dict(color="#1f2430", width=2), name="예측",
+            fs.add_trace(go.Scatter(x=x, y=pred.clip(upper=CAP), mode="lines", line=dict(color=C_LINE, width=2), name="예측",
                                     customdata=pred, hovertemplate="%{x}분째 예측 %{customdata:.0f} Wh/km<extra></extra>"), row=1, col=1)
             fz = ts["SoC 판정"] == "빨리 줄어듦"
             fs.add_trace(go.Scatter(x=x[fz], y=(real[fz].clip(lower=0, upper=CAP) + CAP * 0.05), mode="markers", name="SoC 빨리 줄어듦",
-                                    marker=dict(symbol="square", size=9, color="#e0a100"), showlegend=True,
+                                    marker=dict(symbol="square", size=9, color=C_WARN), showlegend=True,
                                     hovertemplate="%{x}분째 SoC가 에너지보다 빨리 줄어듦<extra></extra>"), row=1, col=1)
             # 아래: 속도 막대(왼쪽 축) + 냉난방 선(오른쪽 축)
-            fs.add_trace(go.Bar(x=x, y=ts["평균 속도(km/h)"], marker_color="#c9ccd6", name="속도",
+            fs.add_trace(go.Bar(x=x, y=ts["평균 속도(km/h)"], marker_color=C_GREY, name="속도",
                                 hovertemplate="%{x}분째 %{y:.0f} km/h<extra></extra>"), row=2, col=1)
-            fs.add_trace(go.Scatter(x=x, y=ts["냉난방 전력(kW)"], mode="lines", line=dict(color="#d23c3c", width=2.5), name="냉난방",
+            fs.add_trace(go.Scatter(x=x, y=ts["냉난방 전력(kW)"], mode="lines", line=dict(color=C_HIGH, width=2.5), name="냉난방",
                                     hovertemplate="%{x}분째 냉난방 %{y:.2f} kW<extra></extra>"), row=2, col=1, secondary_y=True)
-            ymin = min(0, float(real.min()) * 1.1)
+            ymin = max(FLOOR * 1.05, min(0, float(real.min()) * 1.1))
             kw_max = max(6, float(np.ceil(ts["냉난방 전력(kW)"].max())))
             tv = list(range(int(x.min()), int(x.max()) + 1, 3))
             tv = tv + [int(x.max())] if tv[-1] != int(x.max()) else tv
-            layout(fs, 480, margin=dict(l=10, r=10, t=48, b=10), plot_bgcolor="#fafafa", bargap=0.25,
+            layout(fs, 480, margin=dict(l=10, r=10, t=48, b=10), plot_bgcolor=C_BG, bargap=0.25,
                    legend=dict(orientation="h", y=-0.1, x=0.5, xanchor="center", font=dict(size=11), itemwidth=30))
             fs.update_xaxes(tickvals=tv, ticktext=[f"{v}분" for v in tv], showgrid=False)
             fs.update_yaxes(range=[ymin, CAP], tickvals=[0, CAP / 2, CAP], row=1, col=1)
@@ -139,14 +139,14 @@ def render(season, tag):
                 fs.add_annotation(text=txt, xref="paper", yref="paper", x=xx, y=yy, xanchor=anc, yanchor="bottom",
                                   showarrow=False, font=dict(size=12, color=AXIS))
             st.plotly_chart(fs, width="stretch", key=f"seg_{trip}", config={"displayModeBar": False})
-            st.markdown(f"<div class='foot'>{len(ts)}구간 · 두 그래프의 가로축(분)은 같음 · {CAP} Wh/km 넘는 값은 잘라 표시"
+            st.markdown(f"<div class='foot'>{len(ts)}구간 · 두 그래프의 가로축(분)은 같음 · 음수 = 회생제동 충전이 더 많았던 1분 · {FLOOR} 아래·{CAP} 위는 잘라 표시"
                         "(마우스를 올리면 실제 값)</div>", unsafe_allow_html=True)
         else:
             st.caption("이 트립은 1분 구간 자료가 없어요.")
 
     with R_.container(border=True, key="tripbox"):
         jd = tr["판정"].replace("이상", "이탈")
-        jc = {"정상": ("#e8eef8", BLUE), "주의": ("#fdf1d3", "#9a6b00"), "이탈": ("#fbe3e1", "#b03a2e")}[jd]
+        jc = {"정상": ("#e8eef8", C_LOW), "주의": ("#fdf1d3", "#9a6b00"), "이탈": ("#fbe3e1", "#b03a2e")}[jd]
         st.markdown(f"<div class='bt'><span>이 트립 요약<span class='badge' style='background:{jc[0]};color:{jc[1]}'>{jd} · 예측보다 "
                     f"{abs(tr['차이(%)']):.0f}% {'많이' if tr['차이(%)'] > 0 else '적게'} 씀</span></span></div>", unsafe_allow_html=True)
         rows = [("거리", "거리(km)", "{:.1f} km"), ("시간", "시간(분)", "{:.0f}분"), ("평균 속도", "평균 속도(km/h)", "{:.0f} km/h"),

@@ -29,6 +29,8 @@ N_TRIPS = {"겨울": 36, "여름": 27}           # 학습·검증 트립 수
 AXIS = "#555"   # 그래프 축 글자 색 (모든 그래프 공통)
 UP, DOWN, BLUE, GREY = "#b5651d", "#4f8a2a", "#4a6fa5", "#9aa3ad"
 JUDGE_COLOR = {"정상": BLUE, "주의": "#e0a100", "이상": "#c0392b"}
+# 그래프 공통 색 테마 (3페이지 1분 흐름 기준): 보통 = 연파랑, 많이 씀 = 빨강, 적게 씀·음수 = 남색, 예측·기준선 = 검정, 보조 = 회색, SoC = 노랑
+C_BASE, C_HIGH, C_LOW, C_LINE, C_GREY, C_WARN, C_BG = "#9fb4d6", "#d23c3c", "#4a6896", "#1f2430", "#c9ccd6", "#e0a100", "#fafafa"
 
 
 @st.cache_data

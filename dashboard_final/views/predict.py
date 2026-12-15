@@ -3,7 +3,8 @@ import numpy as np
 import streamlit as st
 
 from common import (
-    BLUE, GREEN, LEVELS, LEVEL_FULL, RED, SLOPES, SPEEDS,
+    C_BASE, C_HIGH, C_LINE, C_LOW,
+    GREEN, LEVELS, LEVEL_FULL, RED, SLOPES, SPEEDS,
     SPEED_LABEL, SPEED_WORD, T, TEMPS, TEMP_LABEL, WH,
     box_title, cond_row, div_rows, energy, kpi, max_distance,
     seg_all, signal,
@@ -54,7 +55,7 @@ def render(season, tag):
             kpi(k[3], "필요한 최소 출발 SoC", f"{need:.0f}", "%", f"지금보다 {need - soc:.0f}%p 더 충전" if need <= 100
                 else "100%로도 모자람 → 중간 충전", "#c0392b")
         with st.container(border=True, key="usebox"):
-            parts = [("주행", drive_wh, "#8a8d99"), ("출발 5분 냉난방", h5, "#d23c3c"), ("5분 이후 냉난방", hl, "#e88b87")]
+            parts = [("주행", drive_wh, C_BASE), ("출발 5분 냉난방", h5, C_HIGH), ("5분 이후 냉난방", hl, "#e88b87")]
             bar = "".join(f"<div style='width:{w / tot * 100:.2f}%;background:{cl};color:#fff;text-align:center;font-size:.8rem;"
                           f"line-height:28px;overflow:hidden;white-space:nowrap'>{w / tot * 100:.0f}%</div>" for _, w, cl in parts if w > 0)
             leg = " &nbsp; ".join(f"<span style='color:{cl}'>■</span> {n_} <b>{w / tot * 100:.0f}%</b> ({w / 1000:.2f} kWh)" for n_, w, cl in parts)
@@ -78,9 +79,9 @@ def render(season, tag):
             tot_ = sum(v for _, v in FAC)
             pred_rate = base + tot_
             lim = max(max(abs(v) for _, v in FAC), abs(tot_)) * 1.1 + 1
-            items = [(n_, v, "#d9822b" if v > 0 else "#4f8a2a", f"{v:+.0f} ({v / base * 100:+.0f}%)")
+            items = [(n_, v, C_HIGH if v > 0 else C_LOW, f"{v:+.0f} ({v / base * 100:+.0f}%)")
                      for n_, v in sorted(FAC, key=lambda x: abs(x[1]), reverse=True)]
-            items.append((f"합계 → 예측 {pred_rate:.0f}", tot_, BLUE, f"{tot_:+.0f} ({tot_ / base * 100:+.0f}%)"))
+            items.append((f"합계 → 예측 {pred_rate:.0f}", tot_, C_LINE, f"{tot_:+.0f} ({tot_ / base * 100:+.0f}%)"))
             a1.markdown(f"<div class='lab'><b>영향 요인</b> · {season} 기준 평균 {base:.0f} Wh/km를 고른 조건이 바꾸는 정도 (Wh/km)</div>"
                         + div_rows(items, lim), unsafe_allow_html=True)
             # 비슷한 과거 구간 (출발 5분 이후 1분 구간, 30구간·5트립이 안 되면 조건을 넓힘)
