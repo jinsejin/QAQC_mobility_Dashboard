@@ -197,6 +197,14 @@ hr.top{border:none;border-top:1px solid #e2e4e8;margin:6px 0 14px}
 .rk .no{color:#666;font-size:.9rem}.rk .nm{font-size:.85rem;color:#333;margin-bottom:3px}.rk .vv{font-weight:700;text-align:right}
 .chip{display:inline-block;padding:6px 12px;border-radius:8px;font-size:.88rem;margin:0 6px 6px 0}
 .banner{border-radius:12px;padding:16px 20px;margin-bottom:12px}
+.st-key-alertbox{background:#fff8e6;border:1px solid #f3e2b3;border-radius:12px;padding:12px 18px}
+.alab{font-weight:700;color:#5a4a1a;font-size:.92rem;white-space:nowrap}
+.arz{font-size:.85rem;color:#5a4a1a;line-height:1.35}
+.alab,.arz{position:relative;top:-8px}
+[class*="st-key-ale_"] button{background:#fff !important;border:1.5px solid #e0a3ae !important;color:#b03a4e !important;border-radius:8px}
+[class*="st-key-alw_"] button{background:#fff !important;border:1.5px solid #e6c97a !important;color:#8a6200 !important;border-radius:8px}
+[class*="st-key-ale_"] button p,[class*="st-key-alw_"] button p{font-weight:700;font-size:.85rem;white-space:nowrap}
+[class*="st-key-ale_"] button,[class*="st-key-alw_"] button{padding:0 6px !important}
 .banner b{font-size:1.35rem;margin-right:10px}
 .bt .badge{display:inline-block;padding:2px 10px;border-radius:6px;font-size:.78rem !important;font-weight:500 !important;margin-left:8px;vertical-align:middle}
 table.cmp{width:100%;border-collapse:collapse;font-size:.88rem}
@@ -233,6 +241,11 @@ def go_page(p):
 def pick(season_, t_, sp_, sl_, lv_):   # 1페이지 순위에서 고른 조합 → 2페이지 조건에 넣고 이동
     S[f"temp_{season_}"], S["speed"], S["slope"], S[f"lv_{season_}_{t_}"] = t_, sp_, sl_, lv_
     S["pg"] = NAV[1]
+
+
+def go_trip(season_, trip_):   # 1페이지 이탈 알림에서 고른 트립 → 3페이지에서 그 트립 1분 흐름
+    S[f"trip_{season_}"] = trip_
+    S["pg"] = NAV[2]
 
 
 # ---- 사이드바: 페이지 메뉴 ----
@@ -293,16 +306,6 @@ if page == NAV[0]:
     n_al, n_wa = int((mg["판정"] == "이상").sum()), int((mg["판정"] == "주의").sum())
     kpi(k[3], "이탈 트립 수", f"{len(out)}", f"/ {len(mg)}트립", f"이탈(±3σ) {n_al} · 주의(±2σ) {n_wa}",
         "#c0392b" if n_al else ("#b07d00" if n_wa else "#1f2430"))
-
-    # ---- 이탈 알림 한 줄 ----
-    if len(out):
-        txt = " · ".join(f"<b>{short(t)}</b> {'정상 범위 이탈' if j == '이상' else '주의'}(예측보다 {abs(v):.0f}% {'많이' if v > 0 else '적게'} 씀)"
-                         for t, j, v in out.sort_values("판정", key=lambda x: x.map({"이상": 0, "주의": 1}))[["트립", "판정", "차이(%)"]].values)
-        st.markdown(f"<div class='banner' style='background:#fbe9e7;color:#b03a2e;margin-top:12px;padding:12px 18px'>"
-                    f"⚠ {season}{tag} {txt} → 3 이탈 모니터링에서 1분 흐름 보기</div>", unsafe_allow_html=True)
-    else:
-        st.markdown(f"<div class='banner' style='background:#e8f4ea;color:#2e7d32;margin-top:12px;padding:12px 18px'>"
-                    f"{season} {len(mg)}트립 모두 정상 범위 안이에요.</div>", unsafe_allow_html=True)
 
     # ---- 하위 탭: 조건별 실제 소모율 / 소모율이 높은 조건 순위 ----
     st.write("")
@@ -366,6 +369,56 @@ if page == NAV[0]:
                           args=(season, r_["외기온 단계"], r_["속도대"], r_["경사 단계"], lv_), width="stretch")
             st.markdown(f"<div class='foot'>세로선 = {season} 평균 {a_s:.0f} Wh/km. 빨강 = 평균보다 4% 넘게 높음, 파랑 = 5% 넘게 낮음.</div>",
                         unsafe_allow_html=True)
+
+    # ---- 하단: 이탈 알림 (트립 버튼 → 3 이탈 모니터링) ----
+    st.write("")
+    if len(out):
+        sg = seg[seg["계절"] == season]
+        tt = sg.groupby("트립")["시간h"].sum()
+        feat = pd.DataFrame({
+            "고속": sg[sg["속도대"] == "60 이상"].groupby("트립")["시간h"].sum().reindex(tt.index, fill_value=0) / tt * 100,
+            "정체": sg[sg["속도대"] == "30 미만"].groupby("트립")["시간h"].sum().reindex(tt.index, fill_value=0) / tt * 100,
+            "출발": sg[sg["출발 후 5분 이내"]].groupby("트립")["실제 에너지(Wh)"].sum().reindex(tt.index, fill_value=0)
+                    / sg.groupby("트립")["실제 에너지(Wh)"].sum() * 100,
+            "냉난방": sg.groupby("트립")["냉난방 전력(kW)"].mean(),
+            "오르막": sg[sg["경사 단계"] == "오르막"].groupby("트립")["이동 거리(km)"].sum().reindex(tt.index, fill_value=0)
+                      / sg.groupby("트립")["이동 거리(km)"].sum() * 100,
+            "거리": sg.groupby("트립")["이동 거리(km)"].sum(),
+            "기온": sg.groupby("트립")["외기온(°C)"].first(),
+        })
+        zs = (feat - feat.median()) / feat.std().replace(0, 1)
+
+        def reasons(t):   # 계절 안에서 1σ 넘게 다른 조건 2개까지 (원인 후보일 뿐, 단정하지 않음)
+            f_, z_ = feat.loc[t], zs.loc[t]
+            words = {"고속": lambda v, z: f"고속 주행 많음({v:.0f}%)" if z > 0 else None,
+                     "정체": lambda v, z: f"정체 많음({v:.0f}%)" if z > 0 else None,
+                     "출발": lambda v, z: f"출발 직후 비중 큼({v:.0f}%)" if z > 0 else None,
+                     "냉난방": lambda v, z: f"{HEAT[season]} 많이 씀({v:.2f} kW)" if z > 0 else f"{HEAT[season]} 적게 씀({v:.2f} kW)",
+                     "오르막": lambda v, z: f"오르막 많음({v:.0f}%)" if z > 0 else None,
+                     "거리": lambda v, z: f"긴 트립({v:.1f} km)" if z > 0 else f"짧은 트립({v:.1f} km)",
+                     "기온": lambda v, z: f"추운 날({v:.1f}°C)" if z < 0 else f"따뜻한 날({v:.1f}°C)"}
+            r_ = [words[k_](f_[k_], z_[k_]) for k_ in z_.abs().sort_values(ascending=False).index if abs(z_[k_]) >= 1]
+            r_ = [x for x in r_ if x][:2]
+            return ", ".join(r_) if r_ else "뚜렷하게 다른 조건 없음"
+
+        rows = out.assign(_o=out["판정"].map({"이상": 0, "주의": 1})).sort_values(["_o", "차이(%)"])
+        with st.container(key="alertbox"):
+            items = list(rows[["트립", "판정", "차이(%)"]].values)
+            for i0 in range(len(items)):
+                chunk = items[i0:i0 + 1]
+                spec = [0.8, 1.4, 5.2, 1.3]
+                cs = st.columns(spec, vertical_alignment="center", gap="small")
+                cs[0].markdown(f"<div class='alab'>이탈 알림{tag}</div>" if i0 == 0 else "", unsafe_allow_html=True)
+                for j, (t, jd, v) in enumerate(chunk):
+                    kind = "e" if jd == "이상" else "w"
+                    cs[1 + 2 * j].button(f"{short(t)} {'이탈' if jd == '이상' else '주의'} ({v:+.1f}%)", key=f"al{kind}_{season}_{t}",
+                                         on_click=go_trip, args=(season, t), width="stretch")
+                    cs[2 + 2 * j].markdown(f"<div class='arz'>원인 후보: {reasons(t)}</div>", unsafe_allow_html=True)
+                if i0 == 0:
+                    cs[-1].markdown("<div class='arz' style='color:#8a7a55;text-align:right'>누르면 ③에서 자세히</div>", unsafe_allow_html=True)
+    else:
+        st.markdown(f"<div class='banner' style='background:#e8f4ea;color:#2e7d32;padding:12px 18px'>"
+                    f"{season} {len(mg)}트립 모두 정상 범위 안이에요.</div>", unsafe_allow_html=True)
 
     # ---- 하단: 소모율 정의와 사용 트립 수 ----
     st.markdown(f"<div class='foot' style='margin-top:14px'>소모율(Wh/km) = 배터리 전압 × 전류로 구한 순소비 에너지 ÷ 이동 거리 (회생으로 되찾은 에너지를 뺀 순소비, 1분 구간을 합산). "
