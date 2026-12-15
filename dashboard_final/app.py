@@ -159,11 +159,11 @@ button[data-baseweb="tab"] p{font-size:1.05rem;font-weight:600}
 </style>""", unsafe_allow_html=True)
 
 S = st.session_state
-S.setdefault("page", 1)
+S.setdefault("page", 3)   # 흐름: 전체 분석 → ①② 에너지 소비 예측 → ③ 모니터링
 sb = st.sidebar
 sb.markdown("<div class='sb-title'>BMW i3 에너지 소비</div>", unsafe_allow_html=True)
-PAGES = {1: ("에너지 소비 예측", ":material/bolt:"), 2: ("정상 범위 이탈 모니터링", ":material/monitor_heart:"),
-         3: ("전체 분석 (실제 데이터)", ":material/analytics:")}
+PAGES = {3: ("전체 분석 (실제 데이터)", ":material/analytics:"), 1: ("에너지 소비 예측", ":material/bolt:"),
+         2: ("정상 범위 이탈 모니터링", ":material/monitor_heart:")}
 
 
 def go_page(p):
@@ -200,6 +200,7 @@ if S["page"] == 1:
     cond_txt = f"{season} · {TEMP_LABEL[temp]} · {SPEED_LABEL[speed]} · {slope} · 냉난방 {level}"
 
     st.markdown("## 에너지 소비 예측")
+    st.markdown("<span class='lab'>① 이 조건이면 얼마나 쓰나 → ② 그 숫자를 믿어도 되나</span>", unsafe_allow_html=True)
     st.markdown(md(f"<span class='lab'>{cond_txt} · {dist} km · 현재 SoC {soc}%</span>"), unsafe_allow_html=True)
     drive_wh, h5, hl, minutes = energy(r, dist)
     tot = drive_wh + h5 + hl
@@ -221,7 +222,7 @@ if S["page"] == 1:
     if few:
         st.warning(f"학습 자료가 적은 조건이에요 ({n_seg}구간 · {n_trip}트립, 기준: 30구간·5트립 미만). 값은 각 조건 효과를 더해 추정한 참고값입니다.")
 
-    TABS = st.tabs(["거리별 도착 SoC", "영향 요인 · 예측 신뢰도"])
+    TABS = st.tabs(["① 거리별 도착 SoC", "② 영향 요인 · 예측 신뢰도"])
 
     # ---- 거리별 도착 SoC ----
     with TABS[0]:
@@ -286,6 +287,7 @@ if S["page"] == 1:
 # ======================================================================
 elif S["page"] == 2:
     st.markdown("## 정상 범위 이탈 모니터링")
+    st.markdown("<span class='lab'>③ 예측이 틀리는 곳은 어디인가 · 소비가 높았던 구간은 어디인가</span>", unsafe_allow_html=True)
     st.info("고장 기록이 없는 데이터라 '이상'이라고 단정하지 않고 **정상 범위 이탈**로 표시해요. "
             "여름은 모델이 기준선보다 6%만 나아서 여름 이탈 표시는 **참고**용입니다.")
     mseason = st.radio("계절", ["겨울", "여름"], horizontal=True, key="m_season")
@@ -399,6 +401,7 @@ else:
     seasons = ["여름", "겨울"]
     MIN_TRIPS = 5
     st.markdown("## 전체 분석 (실제 데이터)")
+    st.markdown("<span class='lab'>먼저 실제 기록으로 계절·냉난방·조건별 소모를 봐요 → 다음: 에너지 소비 예측</span>", unsafe_allow_html=True)
     seg = T["구간"].copy()
     st.caption(f"모델 예측이 아니라 실제 주행 기록이에요. 10_구간_예측이탈_SoC.csv의 1분 구간 {len(seg):,}개 · {seg['트립'].nunique()}트립 "
                "(학습에 쓴 트립과 같음. 난방 기록 오류 A03·A05·A06·A13은 빠져 있음).")
