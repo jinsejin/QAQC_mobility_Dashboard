@@ -197,6 +197,11 @@ hr.top{border:none;border-top:1px solid #e2e4e8;margin:6px 0 14px}
 .rk .no{color:#666;font-size:.9rem}.rk .nm{font-size:.85rem;color:#333;margin-bottom:3px}.rk .vv{font-weight:700;text-align:right}
 .chip{display:inline-block;padding:6px 12px;border-radius:8px;font-size:.88rem;margin:0 6px 6px 0}
 .banner{border-radius:12px;padding:16px 20px;margin-bottom:12px}
+body:has([data-testid="stSidebar"][data-collapsed="false"]) .st-key-topnav{display:none}
+.st-key-topnav{margin-bottom:6px}
+.st-key-topnav button{border-radius:10px;min-height:38px}
+.st-key-topnav button[kind="primary"]{background:#1f2430 !important;border-color:#1f2430 !important;color:#fff !important}
+.st-key-topnav button[kind="secondary"]{background:#fff !important;border:1px solid #dde0e6 !important;color:#333 !important}
 [data-testid="stLayoutWrapper"]:has(> .st-key-filterbox){flex:1 1 auto}
 .st-key-filterbox{height:100%}
 [data-testid="stColumn"]:has(.st-key-usebox) .banner{margin-bottom:16px}
@@ -276,6 +281,11 @@ nl.markdown(f"<div class='subttl'>TUM 실주행 기록 · 학습 {seg_all['트�
 with nr.container(key="seasonbox"):
     season = st.segmented_control("계절", ["겨울", "여름"], required=True, key="season", label_visibility="collapsed")
 st.markdown("<hr class='top'>", unsafe_allow_html=True)
+with st.container(key="topnav"):   # 사이드바를 접었을 때만 보이는 페이지 메뉴 (CSS로 표시/숨김)
+    tn = st.columns(len(NAV) + 2, gap="small")
+    for i_, (p_, ic_) in enumerate(zip(NAV, ICON)):
+        tn[i_].button(p_, icon=ic_, key=f"top_{p_}", type="primary" if S["pg"] == p_ else "secondary",
+                      on_click=go_page, args=(p_,), width="stretch")
 tag = " (참고)" if season == "여름" else ""
 
 # ======================================================================

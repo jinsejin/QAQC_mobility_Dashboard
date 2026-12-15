@@ -54,3 +54,4 @@
 - (수정) 계절 선택 버튼을 제목과 같은 줄, 같은 높이로 맞춤
 - (수정) 2페이지 '① 거리별 도착 SoC' 그래프 삭제 (이전판 backup/app_before_nosoc.py)
 - (수정) 2페이지 배치: 조건 카드 아래 끝을 오른쪽 카드들과 맞추고 카드 사이 간격 16px로 통일 (이전판 backup/app_before_even.py)
+- (추가) 사이드바를 접으면 제목 아래에 페이지 메뉴 버튼 3개가 나타남(펼치면 숨김, CSS data-collapsed 기준). 이전판 backup/app_before_topnav.py
