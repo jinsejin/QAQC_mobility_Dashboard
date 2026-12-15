@@ -308,7 +308,18 @@ elif S["page"] == 2:
     card(k[2], "이탈 (±3σ 밖)", f"{(mg['판정'] == '이상').sum()}개", ", ".join(mg[mg['판정'] == '이상']['트립']) or "-", JUDGE_COLOR["이상"])
     card(k[3], "판단 기준", f"σ = {z['시그마']:.1f}%", f"중심선 {z['중심선']:+.1f}% · 2σ {z['경고하']:.1f}~{z['경고상']:.1f}% · 3σ {z['LCL']:.1f}~{z['UCL']:.1f}%")
 
-    # ---- 트립 관리도 (점을 누르면 아래에 1분 구간 설명) ----
+    # ---- 왼쪽: 트립 관리도 (점을 누르면 오른쪽에 1분 구간 설명) ----
+    trips = mg["트립"].tolist()
+    tkey = f"trip_{mseason}"
+    if tkey not in S:   # 처음엔 이탈 → 주의 → 차이가 가장 큰 트립
+        S[tkey] = (out.assign(_o=out["판정"].map({"이상": 0, "주의": 1})).sort_values("_o")["트립"].iloc[0] if len(out)
+                   else mg.loc[mg["차이(%)"].abs().idxmax(), "트립"])
+    ev_prev = S.get(f"cc_{mseason}")
+    pts0 = ev_prev.selection.points if ev_prev and getattr(ev_prev, "selection", None) else []
+    if pts0 and pts0[0].get("x") in trips:
+        S[tkey] = pts0[0]["x"]                 # 그래프에서 누른 점 → 오른쪽 트립
+    trip = S[tkey]
+    L_, R_ = st.columns([1, 1], gap="medium")
     f = go.Figure()
     for y, nm, dsh in [(z["중심선"], "중심선", "solid"), (z["UCL"], "+3σ", "dash"), (z["LCL"], "−3σ", "dash"),
                        (z["경고상"], "+2σ", "dot"), (z["경고하"], "−2σ", "dot")]:
@@ -325,85 +336,60 @@ elif S["page"] == 2:
         f.add_trace(go.Scatter(x=nb["트립"], y=nb["차이(%)"], mode="markers+text", name="경계 근처 (±0.5%p)",
                                marker=dict(size=12, color="white", line=dict(color=GREY, width=2)),
                                text=[f"{t} 경계 근처" for t in nb["트립"]], textposition="top center", textfont=dict(size=10, color=GREY)))
-    layout(f, 380, title=f"{mseason} 트립별 (실제 − 예측) ÷ 예측 관리도 (n = {len(mg)}트립) · 점을 누르면 아래에 1분 구간 설명",
+    sel = mg[mg["트립"] == trip]
+    f.add_trace(go.Scatter(x=sel["트립"], y=sel["차이(%)"], mode="markers+text", name="선택한 트립",
+                           marker=dict(size=20, color="rgba(0,0,0,0)", line=dict(color="#222", width=2.5)),
+                           text=[f"◀ {trip}"], textposition="middle right", textfont=dict(size=11, color="#222"), hoverinfo="skip"))
+    layout(f, 560, title=f"{mseason} 트립별 (실제 − 예측) ÷ 예측 관리도 (n = {len(mg)}트립)<br><sup>점을 누르면 오른쪽에 그 트립의 1분 구간이 나와요</sup>",
            yaxis_title="예측 대비 차이 (%)")
+    f.update_layout(legend=dict(orientation="h", y=-0.28), margin=dict(t=70, r=45))
     f.update_xaxes(tickangle=-60, tickfont=dict(size=9))
-    ev = st.plotly_chart(f, width="stretch", on_select="rerun", selection_mode="points", key=f"cc_{mseason}")
-    pts = ev.selection.points if ev and ev.selection else []
-    trips = mg["트립"].tolist()
-    tkey = f"trip_{mseason}"
-    if pts and pts[0].get("x") in trips and S.get(f"last_{tkey}") != pts[0]["x"]:
-        S[tkey] = S[f"last_{tkey}"] = pts[0]["x"]          # 새로 누른 점 → 아래 트립 선택을 바꿈
-    if tkey not in S:   # 처음엔 이탈 → 주의 → 차이가 가장 큰 트립
-        S[tkey] = (out.assign(_o=out["판정"].map({"이상": 0, "주의": 1})).sort_values("_o")["트립"].iloc[0] if len(out)
-                   else mg.loc[mg["차이(%)"].abs().idxmax(), "트립"])
-    trip = st.selectbox("1분 구간을 볼 트립 (그래프 점을 눌러도 바뀜)", trips, key=tkey)
+    with L_:
+        st.plotly_chart(f, width="stretch", on_select="rerun", selection_mode="points", key=f"cc_{mseason}")
 
-    # ---- 선택한 트립의 1분 구간 설명 ----
-    tr = mg[mg["트립"] == trip].iloc[0]
-    ts = seg[seg["트립"] == trip].sort_values("구간번호")
-    n_hi, n_fast = (ts["에너지 판정"] == "많이 씀").sum(), (ts["SoC 판정"] == "빨리 줄어듦").sum()
-    worst = ts.loc[ts["에너지 오차(Wh)"].idxmax()] if len(ts) else None
-    headline(st, f"<b>{trip}</b> ({tr['판정'].replace('이상', '이탈')}) · {tr['거리(km)']:.1f} km · {tr['시간(분)']:.0f}분 · 외기온 {tr['외기온(°C)']:.1f}°C · "
-                 f"실제 <b>{tr['실제(Wh/km)']:.0f}</b> vs 예측 {tr['예측(Wh/km)']:.0f} Wh/km (<b>{tr['차이(%)']:+.0f}%</b>). "
-                 f"1분 구간 {len(ts)}개 중 많이 쓴 구간 <b>{n_hi}개</b>, SoC 빨리 줄어든 구간 <b>{n_fast}개</b>"
-                 + (f". 예측보다 가장 많이 쓴 구간은 {int(worst['구간번호'])}분째(+{worst['에너지 오차(Wh)']:.0f} Wh, "
-                    f"{worst['평균 속도(km/h)']:.0f} km/h · 냉난방 {worst['냉난방 전력(kW)']:.1f} kW · 경사 {worst['경사 단계']})" if worst is not None else "")
-                 + ".")
-    if len(ts):
-        fs = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.08, row_heights=[0.6, 0.4],
-                           subplot_titles=("1분 구간 에너지: 실제(막대) vs 예측(선)", "그 구간의 속도와 냉난방 전력"),
-                           specs=[[{}], [{"secondary_y": True}]])
-        colr = ts["에너지 판정"].map({"정상": "#9fbbe0", "적게 씀": DOWN, "많이 씀": "#c0392b"})
-        hov = (ts["외기온 단계"].map(TEMP_LABEL) + " · " + ts["속도대"].map(SPEED_LABEL) + " · " + ts["경사 단계"] + " · 냉난방 "
-               + ts["냉난방 단계"].str.split(" ").str[0] + "<br>에너지 판정: " + ts["에너지 판정"] + " · SoC 판정: " + ts["SoC 판정"].fillna("-")
-               + "<br>SoC 감소 " + ts["SoC 감소(%p)"].round(2).astype(str) + "%p (에너지로 본 값 " + ts["에너지 기준 SoC 감소(%p)"].round(2).astype(str) + ")")
-        fs.add_trace(go.Bar(x=ts["구간번호"], y=ts["실제 에너지(Wh)"], marker_color=colr, name="실제 에너지", customdata=hov,
-                            hovertemplate="%{x}분째 실제 %{y:.0f} Wh<br>%{customdata}<extra></extra>"), row=1, col=1)
-        fs.add_trace(go.Scatter(x=ts["구간번호"], y=ts["예측 에너지(Wh)"], mode="lines+markers", line=dict(color=UP, width=2),
-                                marker=dict(size=5), name="예측 에너지", hovertemplate="%{x}분째 예측 %{y:.0f} Wh<extra></extra>"), row=1, col=1)
-        fz = ts[ts["SoC 판정"] == "빨리 줄어듦"]
-        if len(fz):
-            fs.add_trace(go.Scatter(x=fz["구간번호"], y=fz["실제 에너지(Wh)"] * 1.08 + 5, mode="markers", name="SoC 빨리 줄어듦",
-                                    marker=dict(symbol="triangle-down", size=12, color="#6a1b9a"),
-                                    hovertemplate="%{x}분째 SoC가 에너지보다 빨리 줄어듦<extra></extra>"), row=1, col=1)
-        fs.add_trace(go.Scatter(x=ts["구간번호"], y=ts["평균 속도(km/h)"], mode="lines", line=dict(color="#555", width=2), name="평균 속도 (km/h)",
-                                hovertemplate="%{x}분째 %{y:.0f} km/h<extra></extra>"), row=2, col=1)
-        fs.add_trace(go.Bar(x=ts["구간번호"], y=ts["냉난방 전력(kW)"], marker_color="#e8b27a", opacity=.7, name="냉난방 전력 (kW)",
-                            hovertemplate="%{x}분째 냉난방 %{y:.2f} kW<extra></extra>"), row=2, col=1, secondary_y=True)
-        layout(fs, 520)
-        fs.update_layout(margin=dict(t=50), legend=dict(orientation="h", y=-0.12))
-        fs.update_xaxes(title_text="출발 후 경과 시간 (분, 1분 구간 번호)", row=2, col=1)
-        fs.update_yaxes(title_text="에너지 (Wh)", row=1, col=1)
-        fs.update_yaxes(title_text="속도 (km/h)", row=2, col=1)
-        fs.update_yaxes(title_text="냉난방 (kW)", row=2, col=1, secondary_y=True, showgrid=False)
-        st.plotly_chart(fs, width="stretch", key=f"seg_{trip}")
-        st.caption("막대 색: 빨강 = 예측보다 많이 씀, 초록 = 적게 씀, 파랑 = 정상. ▼ = 쓴 에너지보다 SoC가 빨리 줄어든 구간. 막대에 마우스를 올리면 그 1분의 조건이 보여요.")
-    else:
-        st.caption("이 트립은 1분 구간 자료가 없어요.")
-
-    # ---- 구간 목록 (그래프 없이 표) ----
-    show_cols = ["트립", "구간번호", "외기온 단계", "속도대", "경사 단계", "냉난방 단계", "출발 후 5분 이내", "평균 속도(km/h)",
-                 "실제 에너지(Wh)", "예측 에너지(Wh)", "에너지 오차(Wh)", "SoC 감소(%p)", "에너지 기준 SoC 감소(%p)", "SoC 초과 감소(%p)"]
-
-    def top_share(d, col, label=None):   # 이탈 구간에서 가장 많은 조건과 비율
-        v = d[col].value_counts(normalize=True)
-        return f"{(label or {}).get(v.index[0], v.index[0])} {v.iloc[0] * 100:.0f}%" if len(v) else "-"
-
-    t1, t2 = st.tabs([f"예측보다 많이 쓴 구간 ({len(hi_e)})", f"SoC 빨리 줄어든 구간 ({len(fast)})"])
-    with t1:
-        headline(st, f"예측보다 에너지를 많이 쓴 1분 구간 <b>{len(hi_e)}개</b>({hi_e['트립'].nunique()}트립){tag}. "
-                     f"가장 많이 겹친 조건: 속도 <b>{top_share(hi_e, '속도대', SPEED_LABEL)}</b>, 냉난방 <b>{top_share(hi_e, '냉난방 단계')}</b>.")
-        st.dataframe(hi_e[show_cols].sort_values("에너지 오차(Wh)", ascending=False).round(2), hide_index=True, width="stretch", height=260)
-        st.caption("판단 기준: 에너지 오차(실제 − 예측)가 같은 계절×속도대 구간들의 평균 ± 2σ 밖. 예측은 트립 하나씩 빼고 학습한 최종 모델 값.")
-    with t2:
-        if len(fast):
-            headline(st, f"쓴 에너지에 비해 SoC가 빨리 줄어든 1분 구간 <b>{len(fast)}개</b>({fast['트립'].nunique()}트립){tag}. "
-                         f"평균 {fast['SoC 초과 감소(%p)'].mean():.2f}%p 더 줄었고, 속도 <b>{top_share(fast, '속도대', SPEED_LABEL)}</b>.")
-            st.dataframe(fast[show_cols].sort_values("SoC 초과 감소(%p)", ascending=False).round(2), hide_index=True, width="stretch", height=260)
+    # ---- 오른쪽: 선택한 트립의 1분 구간 설명 ----
+    with R_:
+        tr = mg[mg["트립"] == trip].iloc[0]
+        ts = seg[seg["트립"] == trip].sort_values("구간번호")
+        n_hi, n_fast = (ts["에너지 판정"] == "많이 씀").sum(), (ts["SoC 판정"] == "빨리 줄어듦").sum()
+        worst = ts.loc[ts["에너지 오차(Wh)"].idxmax()] if len(ts) else None
+        headline(st, f"<b>{trip}</b> ({tr['판정'].replace('이상', '이탈')}) · {tr['거리(km)']:.1f} km · {tr['시간(분)']:.0f}분 · 외기온 {tr['외기온(°C)']:.1f}°C · "
+                     f"실제 <b>{tr['실제(Wh/km)']:.0f}</b> vs 예측 {tr['예측(Wh/km)']:.0f} Wh/km (<b>{tr['차이(%)']:+.0f}%</b>). "
+                     f"1분 구간 {len(ts)}개 중 많이 쓴 구간 <b>{n_hi}개</b>, SoC 빨리 줄어든 구간 <b>{n_fast}개</b>"
+                     + (f". 예측보다 가장 많이 쓴 구간은 {int(worst['구간번호'])}분째(+{worst['에너지 오차(Wh)']:.0f} Wh, "
+                        f"{worst['평균 속도(km/h)']:.0f} km/h · 냉난방 {worst['냉난방 전력(kW)']:.1f} kW · 경사 {worst['경사 단계']})" if worst is not None else "")
+                     + ".")
+        if len(ts):
+            fs = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.08, row_heights=[0.6, 0.4],
+                               subplot_titles=("1분 구간 에너지: 실제(막대) vs 예측(선)", "그 구간의 속도와 냉난방 전력"),
+                               specs=[[{}], [{"secondary_y": True}]])
+            colr = ts["에너지 판정"].map({"정상": "#9fbbe0", "적게 씀": DOWN, "많이 씀": "#c0392b"})
+            hov = (ts["외기온 단계"].map(TEMP_LABEL) + " · " + ts["속도대"].map(SPEED_LABEL) + " · " + ts["경사 단계"] + " · 냉난방 "
+                   + ts["냉난방 단계"].str.split(" ").str[0] + "<br>에너지 판정: " + ts["에너지 판정"] + " · SoC 판정: " + ts["SoC 판정"].fillna("-")
+                   + "<br>SoC 감소 " + ts["SoC 감소(%p)"].round(2).astype(str) + "%p (에너지로 본 값 " + ts["에너지 기준 SoC 감소(%p)"].round(2).astype(str) + ")")
+            fs.add_trace(go.Bar(x=ts["구간번호"], y=ts["실제 에너지(Wh)"], marker_color=colr, name="실제 에너지", customdata=hov,
+                                hovertemplate="%{x}분째 실제 %{y:.0f} Wh<br>%{customdata}<extra></extra>"), row=1, col=1)
+            fs.add_trace(go.Scatter(x=ts["구간번호"], y=ts["예측 에너지(Wh)"], mode="lines+markers", line=dict(color=UP, width=2),
+                                    marker=dict(size=5), name="예측 에너지", hovertemplate="%{x}분째 예측 %{y:.0f} Wh<extra></extra>"), row=1, col=1)
+            fz = ts[ts["SoC 판정"] == "빨리 줄어듦"]
+            if len(fz):
+                fs.add_trace(go.Scatter(x=fz["구간번호"], y=fz["실제 에너지(Wh)"] * 1.08 + 5, mode="markers", name="SoC 빨리 줄어듦",
+                                        marker=dict(symbol="triangle-down", size=12, color="#6a1b9a"),
+                                        hovertemplate="%{x}분째 SoC가 에너지보다 빨리 줄어듦<extra></extra>"), row=1, col=1)
+            fs.add_trace(go.Scatter(x=ts["구간번호"], y=ts["평균 속도(km/h)"], mode="lines", line=dict(color="#555", width=2), name="평균 속도 (km/h)",
+                                    hovertemplate="%{x}분째 %{y:.0f} km/h<extra></extra>"), row=2, col=1)
+            fs.add_trace(go.Bar(x=ts["구간번호"], y=ts["냉난방 전력(kW)"], marker_color="#e8b27a", opacity=.7, name="냉난방 전력 (kW)",
+                                hovertemplate="%{x}분째 냉난방 %{y:.2f} kW<extra></extra>"), row=2, col=1, secondary_y=True)
+            layout(fs, 560)
+            fs.update_layout(margin=dict(t=50), legend=dict(orientation="h", y=-0.12))
+            fs.update_xaxes(title_text="출발 후 경과 시간 (분, 1분 구간 번호)", row=2, col=1)
+            fs.update_yaxes(title_text="에너지 (Wh)", row=1, col=1)
+            fs.update_yaxes(title_text="속도 (km/h)", row=2, col=1)
+            fs.update_yaxes(title_text="냉난방 (kW)", row=2, col=1, secondary_y=True, showgrid=False)
+            st.plotly_chart(fs, width="stretch", key=f"seg_{trip}")
+            st.caption("막대 색: 빨강 = 예측보다 많이 씀, 초록 = 적게 씀, 파랑 = 정상. ▼ = 쓴 에너지보다 SoC가 빨리 줄어든 구간. 막대에 마우스를 올리면 그 1분의 조건이 보여요.")
         else:
-            headline(st, f"{mseason}에는 쓴 에너지에 비해 SoC가 빨리 줄어든 구간이 없어요{tag}.")
-        st.caption(f"판단 기준: SoC 초과 감소(실제 SoC 감소 − 에너지 ÷ {WH:.0f})가 중앙값 ± 3×로버스트 σ 밖. 끝 SoC가 없는 구간은 판단 불가로 뺌.")
+            st.caption("이 트립은 1분 구간 자료가 없어요.")
 
 # ======================================================================
 # 3페이지: 전체 분석 (실제 데이터)
