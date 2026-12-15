@@ -199,7 +199,7 @@ hr.top{border:none;border-top:1px solid #e2e4e8;margin:6px 0 14px}
 .banner{border-radius:12px;padding:16px 20px;margin-bottom:12px}
 .st-key-alertbox{background:#fff8e6;border:1px solid #f3e2b3;border-radius:12px;padding:12px 18px}
 .alab{font-weight:700;color:#5a4a1a;font-size:.92rem;white-space:nowrap}
-.arz{font-size:.85rem;color:#5a4a1a;line-height:1.35}
+.arz{font-size:.8rem;color:#5a4a1a;line-height:1.3}
 .alab,.arz{position:relative;top:-8px}
 [class*="st-key-ale_"] button{background:#fff !important;border:1.5px solid #e0a3ae !important;color:#b03a4e !important;border-radius:8px}
 [class*="st-key-alw_"] button{background:#fff !important;border:1.5px solid #e6c97a !important;color:#8a6200 !important;border-radius:8px}
@@ -404,9 +404,9 @@ if page == NAV[0]:
         rows = out.assign(_o=out["판정"].map({"이상": 0, "주의": 1})).sort_values(["_o", "차이(%)"])
         with st.container(key="alertbox"):
             items = list(rows[["트립", "판정", "차이(%)"]].values)
-            for i0 in range(len(items)):
-                chunk = items[i0:i0 + 1]
-                spec = [0.8, 1.4, 5.2, 1.3]
+            for i0 in range(0, len(items), 2):
+                chunk = items[i0:i0 + 2]
+                spec = [0.6] + sum([[1.4, 2.7] for _ in chunk], []) + ([4.0] if len(chunk) == 1 else [])
                 cs = st.columns(spec, vertical_alignment="center", gap="small")
                 cs[0].markdown(f"<div class='alab'>이탈 알림{tag}</div>" if i0 == 0 else "", unsafe_allow_html=True)
                 for j, (t, jd, v) in enumerate(chunk):
@@ -414,8 +414,6 @@ if page == NAV[0]:
                     cs[1 + 2 * j].button(f"{short(t)} {'이탈' if jd == '이상' else '주의'} ({v:+.1f}%)", key=f"al{kind}_{season}_{t}",
                                          on_click=go_trip, args=(season, t), width="stretch")
                     cs[2 + 2 * j].markdown(f"<div class='arz'>원인 후보: {reasons(t)}</div>", unsafe_allow_html=True)
-                if i0 == 0:
-                    cs[-1].markdown("<div class='arz' style='color:#8a7a55;text-align:right'>누르면 ③에서 자세히</div>", unsafe_allow_html=True)
     else:
         st.markdown(f"<div class='banner' style='background:#e8f4ea;color:#2e7d32;padding:12px 18px'>"
                     f"{season} {len(mg)}트립 모두 정상 범위 안이에요.</div>", unsafe_allow_html=True)
