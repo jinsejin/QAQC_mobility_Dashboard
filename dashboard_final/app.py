@@ -191,7 +191,7 @@ hr.top{border:none;border-top:1px solid #e2e4e8;margin:6px 0 14px}
 .rk1{display:grid;grid-template-columns:24px minmax(260px,38%) 1fr 46px;gap:12px;align-items:center;height:38px}
 .rk1 .no{color:#666;font-size:.9rem}.rk1 .nm{font-size:.86rem;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rk1 .nm small{color:#888;margin-left:4px}.rk1 .vv{font-weight:700;text-align:right}
-[class*="st-key-pick_"] button{min-height:32px !important;height:32px;padding:0 10px !important}
+[class*="st-key-pick_"] button{min-height:32px !important;height:32px;padding:0 10px !important;position:relative;top:8px}
 [class*="st-key-pick_"] button p{font-size:.85rem}
 .rk .no{color:#666;font-size:.9rem}.rk .nm{font-size:.85rem;color:#333;margin-bottom:3px}.rk .vv{font-weight:700;text-align:right}
 .chip{display:inline-block;padding:6px 12px;border-radius:8px;font-size:.88rem;margin:0 6px 6px 0}
