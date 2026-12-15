@@ -51,7 +51,7 @@ def render(season, tag):
 
     with st.container(border=True):
         box_title(st, "트립별 예측 대비 실제 소모 (%)", f"<span style='color:{BLUE}'>●</span> 정상 &nbsp;<span style='color:#e0a100'>●</span> 주의(±2σ) &nbsp;"
-                  f"<span style='color:#c0392b'>●</span> 이탈(±3σ) &nbsp;○ 경계 근처 &nbsp;◯ 선택한 트립")
+                  f"<span style='color:#c0392b'>●</span> 이탈(±3σ) &nbsp;○ 경계 근처 &nbsp;◯ 선택한 트립 &nbsp;<span style='color:#7b5ea7'>╌</span> 추세")
         f = go.Figure()
         f.add_hrect(y0=z["경고상"], y1=z["UCL"], fillcolor="#c0392b", opacity=.06, line_width=0)
         f.add_hrect(y0=z["LCL"], y1=z["경고하"], fillcolor="#c0392b", opacity=.06, line_width=0)
@@ -73,6 +73,11 @@ def render(season, tag):
                                    text=[f"{short(t)} {v:+.1f}%" for t, v in nb[["트립", "차이(%)"]].values], textposition="middle right",
                                    textfont=dict(size=11, color="#555"), customdata=nb[["트립", "실제(Wh/km)", "예측(Wh/km)"]],
                                    hovertemplate="%{customdata[0]} (경계 근처)<br>차이 %{y:+.1f}%<extra></extra>"))
+        # 추세선: 트립 이름 순(= 날짜 순) 위치에 대한 직선 회귀. 기울기 = 트립 10개 지날 때 바뀌는 %p
+        xi = np.arange(len(mg))
+        b1, b0 = np.polyfit(xi, mg["차이(%)"], 1)
+        f.add_trace(go.Scatter(x=x, y=b0 + b1 * xi, mode="lines", hoverinfo="skip",
+                               line=dict(color="#7b5ea7", width=2, dash="dash")))
         sel = mg[mg["트립"] == trip]
         f.add_trace(go.Scatter(x=[short(trip)], y=sel["차이(%)"], mode="markers", hoverinfo="skip",
                                marker=dict(size=19, color="rgba(0,0,0,0)", line=dict(color="#222", width=2.5))))
@@ -80,7 +85,8 @@ def render(season, tag):
         f.update_yaxes(ticksuffix="%", range=[min(z["LCL"], mg["차이(%)"].min()) - 8, max(z["UCL"], mg["차이(%)"].max()) + 8])
         f.update_xaxes(showgrid=False, showticklabels=False, categoryorder="array", categoryarray=x)
         st.plotly_chart(f, width="stretch", on_select="rerun", selection_mode="points", key=f"cc_{season}", config={"displayModeBar": False})
-        st.markdown("<div class='foot'>위쪽 = 예측보다 많이 씀, 아래쪽 = 적게 씀(기록 확인 대상) · 트립 이름 순 · 점을 누르면 아래 1분 흐름이 그 트립으로 바뀌어요</div>",
+        st.markdown(f"<div class='foot'>위쪽 = 예측보다 많이 씀, 아래쪽 = 적게 씀(기록 확인 대상) · 트립 이름 순(날짜 순) · "
+                    f"추세 = 트립 10개마다 {b1 * 10:+.1f}%p · 점을 누르면 아래 1분 흐름이 그 트립으로 바뀌어요</div>",
                     unsafe_allow_html=True)
 
     st.write("")
