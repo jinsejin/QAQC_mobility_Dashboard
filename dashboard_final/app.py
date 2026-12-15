@@ -197,6 +197,10 @@ hr.top{border:none;border-top:1px solid #e2e4e8;margin:6px 0 14px}
 .rk .no{color:#666;font-size:.9rem}.rk .nm{font-size:.85rem;color:#333;margin-bottom:3px}.rk .vv{font-weight:700;text-align:right}
 .chip{display:inline-block;padding:6px 12px;border-radius:8px;font-size:.88rem;margin:0 6px 6px 0}
 .banner{border-radius:12px;padding:16px 20px;margin-bottom:12px}
+[data-testid="stLayoutWrapper"]:has(> .st-key-filterbox){flex:1 1 auto}
+.st-key-filterbox{height:100%}
+[data-testid="stColumn"]:has(.st-key-usebox) .banner{margin-bottom:16px}
+[data-testid="stColumn"]:has(.st-key-usebox) .kpi{margin-bottom:16px}
 .st-key-alertbox{background:#fff8e6;border:1px solid #f3e2b3;border-radius:12px;padding:12px 18px}
 .alab{font-weight:700;color:#5a4a1a;font-size:.92rem;white-space:nowrap}
 .arz{font-size:.8rem;color:#5a4a1a;line-height:1.3}
@@ -431,7 +435,7 @@ elif page == NAV[1]:
                 "<div class='step'>① 이 조건이면 얼마나 쓰나 → ② 그 숫자를 믿어도 되나</div>", unsafe_allow_html=True)
     c = T["조건"]
     F_, M_ = st.columns([1, 3], gap="medium")
-    with F_.container(border=True):
+    with F_.container(border=True, key="filterbox"):
         temp = st.selectbox("출발 기온", TEMPS[season], index=1, format_func=TEMP_LABEL.get, key=f"temp_{season}")
         speed = st.selectbox("주행 속도", SPEEDS, index=1, key="speed",
                              format_func=lambda x: f"{SPEED_WORD[x]} ({SPEED_LABEL[x]})")
@@ -468,8 +472,7 @@ elif page == NAV[1]:
         if arr_p < reserve:   # 현재 SoC가 모자랄 때만
             kpi(k[3], "필요한 최소 출발 SoC", f"{need:.0f}", "%", f"지금보다 {need - soc:.0f}%p 더 충전" if need <= 100
                 else "100%로도 모자람 → 중간 충전", "#c0392b")
-        st.write("")
-        with st.container(border=True):
+        with st.container(border=True, key="usebox"):
             parts = [("주행", drive_wh, "#8a8d99"), ("출발 5분 냉난방", h5, "#d23c3c"), ("5분 이후 냉난방", hl, "#e88b87")]
             bar = "".join(f"<div style='width:{w / tot * 100:.2f}%;background:{cl};color:#fff;text-align:center;font-size:.8rem;"
                           f"line-height:28px;overflow:hidden;white-space:nowrap'>{w / tot * 100:.0f}%</div>" for _, w, cl in parts if w > 0)
@@ -477,8 +480,7 @@ elif page == NAV[1]:
             st.markdown(f"<div class='bt'><span>에너지가 어디에 쓰이나</span><span class='btr'>{dist} km · 합계 {tot / 1000:.2f} kWh</span></div>"
                         f"<div style='display:flex;gap:2px;border-radius:6px;overflow:hidden'>{bar}</div>"
                         f"<div class='sub' style='margin-top:8px;font-size:.88rem'>{leg}</div>", unsafe_allow_html=True)
-        st.write("")
-        with st.container(border=True):
+        with st.container(border=True, key="basisbox"):
             box_title(st, "② 예측 근거", "출발 5분 제외 · 같은 계절 기준")
             a1, a2, a3 = st.columns([5, 3, 3], gap="large")
             # 영향 요인
