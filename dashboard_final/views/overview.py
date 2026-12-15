@@ -80,7 +80,10 @@ def render(season, tag):
             c1, c2 = st.columns(2, gap="large")
             c1.markdown("<div class='cw'>" + "".join(group_html(g) for g in ["냉난방", "경사", "외기온"]) + "</div>", unsafe_allow_html=True)
             c2.markdown("<div class='cw'>" + "".join(group_html(g) for g in ["속도대", "출발 구분"]) + "</div>", unsafe_allow_html=True)
-            st.markdown("<div class='foot' style='margin-top:10px'>세로선 = 계절 평균. 빨강 = 평균보다 5% 넘게 많이 씀, 파랑 = 5% 넘게 적게 씀</div>",
+            sw = lambda c: f"<span style='display:inline-block;width:11px;height:11px;border-radius:2px;background:{c};vertical-align:-1px;margin-right:4px'></span>"
+            st.markdown("<div class='foot' style='margin-top:10px;text-align:right'>"
+                        f"{sw(C_HIGH)}평균보다 5% 넘게 많이 씀 &nbsp;&nbsp;{sw(C_GREY)}평균 ±5% 안 &nbsp;&nbsp;{sw(C_LOW)}평균보다 5% 넘게 적게 씀"
+                        " &nbsp;&nbsp;<b style='color:#1f2430'>│</b> 세로선 = 계절 평균</div>",
                         unsafe_allow_html=True)
 
     with tab2:
