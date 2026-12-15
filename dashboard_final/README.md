@@ -55,3 +55,19 @@
 - (수정) 2페이지 '① 거리별 도착 SoC' 그래프 삭제 (이전판 backup/app_before_nosoc.py)
 - (수정) 2페이지 배치: 조건 카드 아래 끝을 오른쪽 카드들과 맞추고 카드 사이 간격 16px로 통일 (이전판 backup/app_before_even.py)
 - (추가) 사이드바를 접으면 제목 아래에 페이지 메뉴 버튼 3개가 나타남(펼치면 숨김, CSS data-collapsed 기준). 이전판 backup/app_before_topnav.py
+
+### 2026-12-15 코드 나누기 (화면은 그대로)
+한 파일(app.py, 674줄)에 있던 코드를 역할별로 나눔. 화면은 바꾸기 전과 픽셀 단위로 같음을 캡처로 확인.
+
+| 파일 | 하는 일 |
+| --- | --- |
+| `app.py` | 실행 파일. 화면 설정, CSS 불러오기, 사이드바·상단 메뉴, 제목·계절 선택, 고른 페이지 그리기 |
+| `common.py` | 설정값(경계·색), CSV 읽기, 에너지 계산 함수, 화면 도우미(kpi·막대), 페이지 이동 콜백 |
+| `style.css` | 화면 모양(카드·사이드바·버튼 등) |
+| `views/overview.py` | 1 전체 데이터 |
+| `views/predict.py` | 2 에너지 소비 예측 |
+| `views/monitor.py` | 3 이탈 모니터링 |
+
+- 페이지를 고칠 땐 해당 `views/` 파일만, 색·간격은 `style.css`만 고치면 됨
+- 실행 명령은 그대로: `streamlit run dashboard_final\app.py --server.port 8614`
+- 이전 한 파일판: backup/app_before_split.py
