@@ -77,3 +77,4 @@
 - (수정) 2페이지 조건 카드: 박스 높이는 그대로 두고 입력칸을 위아래로 고르게 배치해 아래 빈 공간 없앰(style.css filterbox space-between)
 - (변경) 사이드바 '메뉴 접기' 버튼: 누르면 아이콘만 남는 좁은 메뉴(76px, style_mini.css), 아이콘에 마우스를 올리면 페이지 이름. 기본 접기 버튼과 접힘 때 상단 메뉴는 삭제. 이전판 backup/app_before_rail.py, style_before_rail.css
 - (수정) 접기 버튼은 '메뉴 접기' 글자 없이 원래 자리(사이드바 오른쪽 위)에 « 아이콘만
+- (수정) 사이드바 제목 'BMW i3 에너지 소모'와 « 접기 버튼을 한 줄에 배치 (이전판 backup/app_before_sbhead.py)

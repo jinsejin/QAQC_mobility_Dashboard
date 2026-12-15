@@ -9,3 +9,4 @@ section[data-testid="stSidebar"] .stButton button p{display:none}
 section[data-testid="stSidebar"] .stButton button,section[data-testid="stSidebar"] .stButton button > div{justify-content:center !important}
 section[data-testid="stSidebar"] .stButton button{padding-left:0 !important;padding-right:0 !important}
 [data-testid="stSidebarResizeHandle"]{display:none}
+section[data-testid="stSidebar"] .st-key-sbhead{justify-content:center !important}

@@ -30,10 +30,12 @@ def toggle_mini():
 if S["mini"]:   # 좁은 메뉴: 폭을 줄이고 글자를 숨김 (아이콘에 마우스를 올리면 페이지 이름이 보임)
     st.markdown("<style>" + (HERE / "style_mini.css").read_text(encoding="utf-8") + "</style>", unsafe_allow_html=True)
 sb = st.sidebar
-with sb.container(key="mini_btn"):   # 글자는 CSS로 숨기고 아이콘만 보임
-    st.button("메뉴 접기" if not S["mini"] else "메뉴 펼치기", key="mini_toggle", on_click=toggle_mini,
-              icon=":material/keyboard_double_arrow_left:" if not S["mini"] else ":material/keyboard_double_arrow_right:")
-sb.markdown("<div class='sb-title'>BMW i3 에너지 소모</div>", unsafe_allow_html=True)
+with sb.container(key="sbhead", horizontal=True, vertical_alignment="center"):   # 제목과 접기 버튼을 한 줄에
+    if not S["mini"]:
+        st.markdown("<div class='sb-title'>BMW i3 에너지 소모</div>", unsafe_allow_html=True, width="stretch")
+    with st.container(key="mini_btn", width="content"):   # 글자는 CSS로 숨기고 아이콘만 보임
+        st.button("메뉴 접기" if not S["mini"] else "메뉴 펼치기", key="mini_toggle", on_click=toggle_mini,
+                  icon=":material/keyboard_double_arrow_left:" if not S["mini"] else ":material/keyboard_double_arrow_right:")
 for p_, ic_ in zip(NAV, ICON):
     sb.button(p_, icon=ic_, key=f"nav_{p_}", type="primary" if S["pg"] == p_ else "secondary",
               on_click=go_page, args=(p_,), width="stretch", help=p_ if S["mini"] else None)
