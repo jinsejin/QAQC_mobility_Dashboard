@@ -173,7 +173,7 @@ h1.ttl{font-size:2rem;font-weight:800;margin:0;padding:0;color:#1f2430}
 hr.top{border:none;border-top:1px solid #e2e4e8;margin:6px 0 14px}
 /* 흰 카드 */
 [data-testid="stVerticalBlockBorderWrapper"]{background:#fff;border:1px solid #e6e8ec !important;border-radius:14px !important}
-.kpi{background:#fff;border:1px solid #e6e8ec;border-radius:14px;padding:16px 20px;height:100%}
+.kpi{background:#fff;border:1px solid #e6e8ec;border-radius:14px;padding:16px 20px;height:132px;box-sizing:border-box;overflow:hidden}
 .lab{font-size:.85rem;color:#666}.sub{font-size:.82rem;color:#666;margin-top:2px}
 .big{font-size:1.9rem;font-weight:800;line-height:1.3}.unit{font-size:1rem;font-weight:500;margin-left:4px;color:#444}
 .bt{display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 8px}
@@ -188,6 +188,11 @@ hr.top{border:none;border-top:1px solid #e2e4e8;margin:6px 0 14px}
 .zero{position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:#999}
 .bx{color:#777;font-size:.8rem;text-align:right}
 .rk{display:grid;grid-template-columns:22px 1fr 50px;gap:10px;align-items:center;margin:8px 0}
+.rk1{display:grid;grid-template-columns:24px minmax(260px,38%) 1fr 46px;gap:12px;align-items:center;height:38px}
+.rk1 .no{color:#666;font-size:.9rem}.rk1 .nm{font-size:.86rem;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk1 .nm small{color:#888;margin-left:4px}.rk1 .vv{font-weight:700;text-align:right}
+[class*="st-key-pick_"] button{min-height:32px !important;height:32px;padding:0 10px !important}
+[class*="st-key-pick_"] button p{font-size:.85rem}
 .rk .no{color:#666;font-size:.9rem}.rk .nm{font-size:.85rem;color:#333;margin-bottom:3px}.rk .vv{font-weight:700;text-align:right}
 .chip{display:inline-block;padding:6px 12px;border-radius:8px;font-size:.88rem;margin:0 6px 6px 0}
 .banner{border-radius:12px;padding:16px 20px;margin-bottom:12px}
@@ -251,7 +256,6 @@ st.markdown(f"<div class='subttl'>TUM 실주행 기록 · 학습 {seg_all['트�
             f"(겨울 {N_TRIPS['겨울']}트립 · 여름 {N_TRIPS['여름']}트립)</div>", unsafe_allow_html=True)
 nl, nr = st.columns([3, 1])
 with nr.container(key="seasonbox"):
-    st.markdown("<div class='sl'>계절</div>", unsafe_allow_html=True)
     season = st.segmented_control("계절", ["겨울", "여름"], required=True, key="season", label_visibility="collapsed")
 st.markdown("<hr class='top'>", unsafe_allow_html=True)
 tag = " (참고)" if season == "여름" else ""
@@ -282,9 +286,9 @@ if page == NAV[0]:
     k = st.columns(4)
     kpi(k[0], "평균 소모율 (실측)", f"{a_s:.0f}", "Wh/km",
         f"{other}({a_o:.0f})보다 1 km당 {abs(a_s / a_o - 1) * 100:.0f}% {'더 씀' if a_s > a_o else '덜 씀'}")
-    kpi(k[1], "냉난방 비중", f"{sh[season]:.1f}", "%", f"전체 소모 에너지 중 (트립 중앙값) · {other} {sh[other]:.1f}%")
+    kpi(k[1], "냉난방 비중", f"{sh[season]:.1f}", "%", f"전체 소모 에너지 중 · {other} {sh[other]:.1f}%")
     kpi(k[2], "예측 오차 (모델 전체)", f"{m_['트립 MAPE']:.1f}", "%",
-        f"트립 평균 오차율(MAPE) · 계절 평균만 쓸 때 {b_['트립 MAPE']:.1f}%")
+        f"트립 평균 오차율 · 계절 평균만 쓰면 {b_['트립 MAPE']:.1f}%")
     n_al, n_wa = int((mg["판정"] == "이상").sum()), int((mg["판정"] == "주의").sum())
     kpi(k[3], "이탈 트립 수", f"{len(out)}", f"/ {len(mg)}트립", f"이탈(±3σ) {n_al} · 주의(±2σ) {n_wa}",
         "#c0392b" if n_al else ("#b07d00" if n_wa else "#1f2430"))
@@ -310,11 +314,11 @@ if page == NAV[0]:
             lv_ = r_["냉난방"].split(" ")[0]
             colr = "#d23c3c" if v > a_s * 1.04 else ("#8fb0de" if v < a_s * 0.95 else "#c9ccd4")
             nm = (f"{TEMP_LABEL[r_['외기온 단계']]} · {SPEED_WORD[r_['속도대']]} · {r_['경사 단계']} · {HEAT[season]} {lv_}"
-                  f" · {int(r_['1분 구간수'])}구간 {int(r_['트립수'])}트립")
-            q1, q2 = st.columns([7, 1], vertical_alignment="center")
-            q1.markdown(f"<div class='rk'><div class='no'>{i}</div><div><div class='nm'>{md(nm)}</div>"
+                  f"<small>{int(r_['1분 구간수'])}구간 · {int(r_['트립수'])}트립</small>")
+            q1, q2 = st.columns([9, 1], vertical_alignment="center", gap="small")
+            q1.markdown(f"<div class='rk1'><div class='no'>{i}</div><div class='nm'>{md(nm)}</div>"
                         f"<div class='bk'><div class='bf' style='width:{v / vmax * 100:.1f}%;background:{colr}'></div>"
-                        f"<div class='avg' style='left:{a_s / vmax * 100:.1f}%'></div></div></div><div class='vv'>{v:.0f}</div></div>",
+                        f"<div class='avg' style='left:{a_s / vmax * 100:.1f}%'></div></div><div class='vv'>{v:.0f}</div></div>",
                         unsafe_allow_html=True)
             q2.button("예측", icon=":material/arrow_forward:", key=f"pick_{season}_{i}", on_click=pick,
                       args=(season, r_["외기온 단계"], r_["속도대"], r_["경사 단계"], lv_), width="stretch")
