@@ -423,15 +423,6 @@ elif page == NAV[1]:
                 kpi(k[3], "필요한 최소 출발 SoC", f"{need:.0f}", "%", f"현재 {soc}%로 충분")
             st.write("")
             with st.container(border=True):
-                parts = [("주행", drive_wh, "#8a8d99"), ("출발 5분 냉난방", h5, "#d23c3c"), ("5분 이후 냉난방", hl, "#e88b87")]
-                bar = "".join(f"<div style='width:{w / tot * 100:.2f}%;background:{cl};color:#fff;text-align:center;font-size:.8rem;"
-                              f"line-height:28px;overflow:hidden;white-space:nowrap'>{w / tot * 100:.0f}%</div>" for _, w, cl in parts if w > 0)
-                leg = " &nbsp; ".join(f"<span style='color:{cl}'>■</span> {n_} <b>{w / tot * 100:.0f}%</b> ({w / 1000:.2f} kWh)" for n_, w, cl in parts)
-                st.markdown(f"<div class='bt'><span>에너지가 어디에 쓰이나</span><span class='btr'>{dist} km · 합계 {tot / 1000:.2f} kWh</span></div>"
-                            f"<div style='display:flex;gap:2px;border-radius:6px;overflow:hidden'>{bar}</div>"
-                            f"<div class='sub' style='margin-top:8px;font-size:.88rem'>{leg}</div>", unsafe_allow_html=True)
-            st.write("")
-            with st.container(border=True):
                 box_title(st, "① 거리별 도착 SoC", f"냉난방이 필요 에너지의 {(h5 + hl) / tot * 100:.0f}%")
                 Ls = np.arange(0, 101, 1.0)
                 sp = [soc - used_pct(r, L) for L in Ls]
@@ -446,6 +437,16 @@ elif page == NAV[1]:
                 layout(f, 280, xaxis_title="운행 거리 (km)", yaxis_title="도착 SoC (%)", showlegend=False, margin=dict(l=10, r=10, t=10, b=10))
                 f.update_yaxes(range=[min(-5, min(sp) - 2), 100])
                 st.plotly_chart(f, width="stretch", config={"displayModeBar": False})
+            st.write("")
+            with st.container(border=True):
+                parts = [("주행", drive_wh, "#8a8d99"), ("출발 5분 냉난방", h5, "#d23c3c"), ("5분 이후 냉난방", hl, "#e88b87")]
+                bar = "".join(f"<div style='width:{w / tot * 100:.2f}%;background:{cl};color:#fff;text-align:center;font-size:.8rem;"
+                              f"line-height:28px;overflow:hidden;white-space:nowrap'>{w / tot * 100:.0f}%</div>" for _, w, cl in parts if w > 0)
+                leg = " &nbsp; ".join(f"<span style='color:{cl}'>■</span> {n_} <b>{w / tot * 100:.0f}%</b> ({w / 1000:.2f} kWh)" for n_, w, cl in parts)
+                st.markdown(f"<div class='bt'><span>에너지가 어디에 쓰이나</span><span class='btr'>{dist} km · 합계 {tot / 1000:.2f} kWh</span></div>"
+                            f"<div style='display:flex;gap:2px;border-radius:6px;overflow:hidden'>{bar}</div>"
+                            f"<div class='sub' style='margin-top:8px;font-size:.88rem'>{leg}</div>", unsafe_allow_html=True)
+            st.write("")
             with st.container(border=True):
                 box_title(st, "② 예측 근거", "출발 5분 제외 · 같은 계절 평지 기준 평균과 비교")
                 a1, a2 = st.columns([3, 2], gap="large")
