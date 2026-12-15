@@ -470,22 +470,6 @@ elif page == NAV[1]:
                 else "100%로도 모자람 → 중간 충전", "#c0392b")
         st.write("")
         with st.container(border=True):
-            box_title(st, "① 거리별 도착 SoC", f"냉난방이 필요 에너지의 {(h5 + hl) / tot * 100:.0f}%")
-            Ls = np.arange(0, 101, 1.0)
-            sp = [soc - used_pct(r, L) for L in Ls]
-            f = go.Figure()
-            f.add_hrect(y0=-100, y1=RED, fillcolor="#c0392b", opacity=.06, line_width=0)
-            f.add_hrect(y0=RED, y1=GREEN, fillcolor="#e0a100", opacity=.07, line_width=0)
-            f.add_trace(go.Scatter(x=Ls, y=sp, line=dict(color=BLUE, width=3), hovertemplate="%{x:.0f} km → 도착 %{y:.1f}%<extra></extra>"))
-            f.add_hline(y=reserve, line=dict(color="#555", dash="dot"), annotation_text=f"남길 잔량 {reserve}%")
-            f.add_vline(x=dist, line=dict(color="#222"), annotation_text=f"{dist} km")
-            if 0 < mx <= 100:
-                f.add_vline(x=mx, line=dict(color=BLUE, dash="dot"), annotation_text=f"최대 {mx:.0f} km", annotation_position="bottom right")
-            layout(f, 280, xaxis_title="운행 거리 (km)", yaxis_title="도착 SoC (%)", showlegend=False, margin=dict(l=10, r=10, t=10, b=10))
-            f.update_yaxes(range=[min(-5, min(sp) - 2), 100])
-            st.plotly_chart(f, width="stretch", config={"displayModeBar": False})
-        st.write("")
-        with st.container(border=True):
             parts = [("주행", drive_wh, "#8a8d99"), ("출발 5분 냉난방", h5, "#d23c3c"), ("5분 이후 냉난방", hl, "#e88b87")]
             bar = "".join(f"<div style='width:{w / tot * 100:.2f}%;background:{cl};color:#fff;text-align:center;font-size:.8rem;"
                           f"line-height:28px;overflow:hidden;white-space:nowrap'>{w / tot * 100:.0f}%</div>" for _, w, cl in parts if w > 0)
