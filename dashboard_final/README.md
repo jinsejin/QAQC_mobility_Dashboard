@@ -71,3 +71,4 @@
 - 페이지를 고칠 땐 해당 `views/` 파일만, 색·간격은 `style.css`만 고치면 됨
 - 실행 명령은 그대로: `streamlit run dashboard_final\app.py --server.port 8614`
 - 이전 한 파일판: backup/app_before_split.py
+- (수정) 3페이지 1분 흐름: 속도 선을 청록색(왼쪽 축 글자도 같은 색)으로, 냉난방 막대 위에 보이게 함. 예측 에너지 선은 검은색 유지 (이전판 backup/monitor_before_color.py)
