@@ -5,7 +5,7 @@ from plotly.subplots import make_subplots
 import streamlit as st
 
 from common import (
-    C_BASE, C_BG, C_GREY, C_HIGH, C_LINE, C_LOW, C_WARN,
+    C_BASE, C_BG, C_GREY, C_HIGH, C_LINE, C_LOW, C_HVAC, C_WARN,
     AXIS, S, SPEED_LABEL, SPEED_WORD, T, TEMP_LABEL,
     box_title, layout, md, seg_all, short,
 )
@@ -101,7 +101,7 @@ def render(season, tag):
             real, pred = ts["실제 소모율"], ts["교차검증 예측 소모율"]
             hov = (ts["외기온 단계"].map(TEMP_LABEL) + " · " + ts["속도대"].map(SPEED_LABEL) + " · " + ts["경사 단계"] + " · 냉난방 "
                    + ts["냉난방 단계"].str.split(" ").str[0] + "<br>에너지 판정: " + ts["에너지 판정"] + " · SoC 판정: " + ts["SoC 판정"].fillna("-"))
-            fs = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.2, row_heights=[0.6, 0.4],
+            fs = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.12, row_heights=[0.6, 0.4],
                                specs=[[{}], [{"secondary_y": True}]])
             # 위: 1분 구간 소모율 막대(실제) + 예측 선. 많이 쓴 구간은 빨강
             hi = ts["에너지 판정"] == "많이 씀"
@@ -120,24 +120,23 @@ def render(season, tag):
             # 아래: 속도 막대(왼쪽 축) + 냉난방 선(오른쪽 축)
             fs.add_trace(go.Bar(x=x, y=ts["평균 속도(km/h)"], marker_color=C_GREY, name="속도",
                                 hovertemplate="%{x}분째 %{y:.0f} km/h<extra></extra>"), row=2, col=1)
-            fs.add_trace(go.Scatter(x=x, y=ts["냉난방 전력(kW)"], mode="lines", line=dict(color=C_HIGH, width=2.5), name="냉난방",
+            fs.add_trace(go.Scatter(x=x, y=ts["냉난방 전력(kW)"], mode="lines", line=dict(color=C_HVAC, width=2.5), name="냉난방",
                                     hovertemplate="%{x}분째 냉난방 %{y:.2f} kW<extra></extra>"), row=2, col=1, secondary_y=True)
             ymin = max(FLOOR * 1.05, min(0, float(real.min()) * 1.1))
             kw_max = max(6, float(np.ceil(ts["냉난방 전력(kW)"].max())))
             tv = list(range(int(x.min()), int(x.max()) + 1, 3))
             tv = tv + [int(x.max())] if tv[-1] != int(x.max()) else tv
-            layout(fs, 480, margin=dict(l=10, r=10, t=48, b=10), plot_bgcolor=C_BG, bargap=0.25,
+            layout(fs, 480, margin=dict(l=10, r=10, t=16, b=10), plot_bgcolor=C_BG, bargap=0.25,
                    legend=dict(orientation="h", y=-0.1, x=0.5, xanchor="center", font=dict(size=11), itemwidth=30))
             fs.update_xaxes(tickvals=tv, ticktext=[f"{v}분" for v in tv], showgrid=False)
             fs.update_yaxes(range=[ymin, CAP], tickvals=[0, CAP / 2, CAP], row=1, col=1)
             fs.update_yaxes(range=[0, 140], tickvals=[0, 70, 140], row=2, col=1, secondary_y=False)
             fs.update_yaxes(range=[0, kw_max], tickvals=[0, kw_max / 2, kw_max], row=2, col=1, secondary_y=True, showgrid=False)
-            fs.update_yaxes(color=AXIS, tickfont=dict(color=AXIS), title_font=dict(color=AXIS))
-            # 축 제목은 그림처럼 그래프 위 왼쪽/오른쪽에 가로로
-            for txt, xx, yy, anc in [("소모율 (Wh/km)", 0, 1.01, "left"), ("속도 (km/h, 왼쪽)", 0, 0.42, "left"),
-                                     ("냉난방 (kW, 오른쪽)", 1, 0.42, "right")]:
-                fs.add_annotation(text=txt, xref="paper", yref="paper", x=xx, y=yy, xanchor=anc, yanchor="bottom",
-                                  showarrow=False, font=dict(size=12, color=AXIS))
+            fs.update_yaxes(color=AXIS, tickfont=dict(color=AXIS), title_font=dict(color=AXIS, size=12))
+            # 축 제목: 각 세로축 옆에 지표 이름과 단위 (냉난방은 선과 같은 색)
+            fs.update_yaxes(title_text="소모율 (Wh/km)", row=1, col=1)
+            fs.update_yaxes(title_text="속도 (km/h)", row=2, col=1, secondary_y=False)
+            fs.update_yaxes(title_text="냉난방 (kW)", title_font=dict(color=C_HVAC, size=12), row=2, col=1, secondary_y=True)
             st.plotly_chart(fs, width="stretch", key=f"seg_{trip}", config={"displayModeBar": False})
             st.markdown(f"<div class='foot'>{len(ts)}구간 · 두 그래프의 가로축(분)은 같음 · 음수 = 회생제동 충전이 더 많았던 1분 · {FLOOR} 아래·{CAP} 위는 잘라 표시"
                         "(마우스를 올리면 실제 값)</div>", unsafe_allow_html=True)
