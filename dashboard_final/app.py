@@ -213,12 +213,8 @@ div[data-testid="stButtonGroup"] button[aria-checked="true"] p{font-weight:700;c
 </style>""", unsafe_allow_html=True)
 
 S = st.session_state
-NAV = ["1 전체 분석", "2 에너지 소비 예측", "3 이탈 모니터링"]
+NAV = ["1 전체 데이터", "2 에너지 소비 예측", "3 이탈 모니터링"]
 ICON = [":material/analytics:", ":material/bolt:", ":material/monitor_heart:"]
-SUBS = {NAV[0]: ["조건별 소모율", "계절·냉난방 비교"],
-        NAV[1]: ["예측 결과", "조건 조합 순위"],
-        NAV[2]: ["트립 관리도", "선택한 트립 1분 흐름"]}
-SUBKEY = {NAV[0]: "p1tab", NAV[1]: "p2tab", NAV[2]: "p3tab"}
 seg_all = T["구간"]
 S.setdefault("pg", NAV[0])
 S.setdefault("season", "겨울")
@@ -226,6 +222,11 @@ S.setdefault("season", "겨울")
 
 def go_page(p):
     S["pg"] = p
+
+
+def pick(season_, t_, sp_, sl_, lv_):   # 1페이지 순위에서 고른 조합 → 2페이지 조건에 넣고 이동
+    S[f"temp_{season_}"], S["speed"], S["slope"], S[f"lv_{season_}_{t_}"] = t_, sp_, sl_, lv_
+    S["pg"] = NAV[1]
 
 
 # ---- 사이드바: 페이지 메뉴 ----
@@ -236,7 +237,7 @@ for p_, ic_ in zip(NAV, ICON):
               on_click=go_page, args=(p_,), width="stretch")
 page = S["pg"]
 
-# ---- 3페이지: 관리도에서 새 점을 누르면 그 트립을 고르고 '1분 흐름' 탭으로 (탭 위젯을 그리기 전에 처리) ----
+# ---- 3페이지: 관리도에서 새 점을 누르면 그 트립을 아래 1분 흐름에 보여 줌 ----
 if page == NAV[2]:
     _ev = S.get(f"cc_{S['season']}")
     _pts = _ev.selection.points if _ev and getattr(_ev, "selection", None) else []
@@ -245,12 +246,10 @@ if page == NAV[2]:
         if S.get(f"lastclick_{S['season']}") != _c:
             S[f"lastclick_{S['season']}"] = _c
             S[f"trip_{S['season']}"] = _c
-            S["p3tab"] = SUBS[NAV[2]][1]
 st.markdown("<h1 class='ttl'>BMW i3 주행 조건별 에너지 소모</h1>", unsafe_allow_html=True)
 st.markdown(f"<div class='subttl'>TUM 실주행 기록 · 학습 {seg_all['트립'].nunique()}트립, 1분 구간 {len(seg_all):,}개 "
             f"(겨울 {N_TRIPS['겨울']}트립 · 여름 {N_TRIPS['여름']}트립)</div>", unsafe_allow_html=True)
 nl, nr = st.columns([3, 1])
-sub = nl.segmented_control("하위 탭", SUBS[page], default=SUBS[page][0], required=True, key=SUBKEY[page], label_visibility="collapsed")
 with nr.container(key="seasonbox"):
     st.markdown("<div class='sl'>계절</div>", unsafe_allow_html=True)
     season = st.segmented_control("계절", ["겨울", "여름"], required=True, key="season", label_visibility="collapsed")
@@ -258,88 +257,74 @@ st.markdown("<hr class='top'>", unsafe_allow_html=True)
 tag = " (참고)" if season == "여름" else ""
 
 # ======================================================================
-# 1 전체 분석 (실제 데이터): 어떤 조건이 소모를 키우나
+# 1 전체 데이터: 핵심 숫자 4개 · 이탈 알림 · 소모율 높은 조건 순위 · 정의
 # ======================================================================
 if page == NAV[0]:
-    st.markdown("<div class='sec'>어떤 조건이 소모를 키우나</div>"
-                "<div class='step'>실제 주행 기록(모델 아님) → 다음: 2 에너지 소비 예측</div>", unsafe_allow_html=True)
+    st.markdown("<div class='sec'>전체 데이터 한눈에 보기</div>"
+                "<div class='step'>실제 주행 기록과 모델 검증 결과 → 조건을 골라 2 에너지 소비 예측으로</div>", unsafe_allow_html=True)
     seg = seg_all.copy()
     seg["시간h"] = np.where(seg["평균 속도(km/h)"] > 0.5, seg["이동 거리(km)"] / seg["평균 속도(km/h)"], 1 / 60)
     seg["냉난방Wh"] = seg["냉난방 전력(kW)"] * 1000 * seg["시간h"]
-    tp = seg.groupby("트립").agg(계절=("계절", "first"), E=("실제 에너지(Wh)", "sum"), D=("이동 거리(km)", "sum"),
-                                 H=("냉난방Wh", "sum")).reset_index()
-    tp["소모율"] = tp["E"] / tp["D"]
+    tp = seg.groupby("트립").agg(계절=("계절", "first"), E=("실제 에너지(Wh)", "sum"), H=("냉난방Wh", "sum")).reset_index()
     tp["비중"] = tp["H"] / tp["E"] * 100
-    tp["거리"] = WH * 100 / tp["소모율"]
-    tp["거리_끔"] = WH * 100 / (tp["소모율"] - tp["H"] / tp["D"])
     other = "여름" if season == "겨울" else "겨울"
     CA = T["조건평균"]
     avg = {s_: CA[(CA["계절"] == s_) & (CA["조건 종류"] == "전체")].iloc[0] for s_ in ["겨울", "여름"]}
     a_s, a_o = avg[season]["실제 평균 소모율(Wh/km)"], avg[other]["실제 평균 소모율(Wh/km)"]
     sh = {s_: tp[tp["계절"] == s_]["비중"].median() for s_ in ["겨울", "여름"]}
-    k = st.columns(2)
+    pf = T["성능"]
+    m_ = pf[(pf["방법"] == PERF_MODEL) & (pf["계절"] == season)].iloc[0]
+    b_ = pf[(pf["방법"] == PERF_BASE) & (pf["계절"] == season)].iloc[0]
+    mg = T["관리도"][T["관리도"]["계절"] == season]
+    out = mg[mg["판정"] != "정상"]
+
+    # ---- 핵심 숫자 4개: 평균 소모율 → 난방 비중 → 예측 오차 → 이탈 트립 수 ----
+    k = st.columns(4)
     kpi(k[0], "평균 소모율 (실측)", f"{a_s:.0f}", "Wh/km",
-        f"{other}({a_o:.0f})보다 1 km당 {abs(a_s / a_o - 1) * 100:.0f}% {'더 씀' if a_s > a_o else '덜 씀'} · {N_TRIPS[season]}트립{tag}")
-    kpi(k[1], "냉난방이 쓴 에너지", f"{sh[season]:.1f}", "%",
-        f"전체 소모 에너지 중 (트립 중앙값) · {other}({sh[other]:.1f}%)의 {sh[season] / sh[other]:.1f}배")
-    st.write("")
+        f"{other}({a_o:.0f})보다 1 km당 {abs(a_s / a_o - 1) * 100:.0f}% {'더 씀' if a_s > a_o else '덜 씀'}")
+    kpi(k[1], "냉난방 비중", f"{sh[season]:.1f}", "%", f"전체 소모 에너지 중 (트립 중앙값) · {other} {sh[other]:.1f}%")
+    kpi(k[2], "예측 오차 (모델 전체)", f"{m_['트립 MAPE']:.1f}", "%",
+        f"트립 평균 오차율(MAPE) · 계절 평균만 쓸 때 {b_['트립 MAPE']:.1f}%")
+    n_al, n_wa = int((mg["판정"] == "이상").sum()), int((mg["판정"] == "주의").sum())
+    kpi(k[3], "이탈 트립 수", f"{len(out)}", f"/ {len(mg)}트립", f"이탈(±3σ) {n_al} · 주의(±2σ) {n_wa}",
+        "#c0392b" if n_al else ("#b07d00" if n_wa else "#1f2430"))
 
-    if sub == SUBS[page][0]:
-        with st.container(border=True):
-            box_title(st, "조건별 실제 평균 소모율 (Wh/km)", f"계절 평균 {a_s:.0f} Wh/km")
-            fc = CA[(CA["계절"] == season) & (CA["조건 종류"] != "전체")]
-            span = fc.groupby("조건 종류")["실제 평균 소모율(Wh/km)"].agg(lambda x: x.max() - x.min()).sort_values(ascending=False)
-            vmax = fc["실제 평균 소모율(Wh/km)"].max() * 1.12
-            ORDER = {"속도대": SPEEDS, "경사": ["내리막", "평지", "오르막"], "외기온": TEMPS[season],
-                     "출발 구분": ["출발 후 5분 이내", "5분 이후"]}
-            NAME = {"냉난방": "냉난방", "속도대": "속도", "경사": "경사", "외기온": "외기온", "출발 구분": "출발 후 시간"}
-            html = ""
-            for g in span.index:
-                d = fc[fc["조건 종류"] == g].copy()
-                if g in ORDER:
-                    d["o"] = d["조건 값"].map({v: i for i, v in enumerate(ORDER[g])})
-                else:
-                    d["o"] = d["조건 값"].map(lambda v: LEVELS.index(v.split(" ")[0]) if v.split(" ")[0] in LEVELS else 9)
-                d = d.sort_values("o")
-                html += f"<div class='grp'>{NAME.get(g, g)} · 최대 차이 {span[g]:.0f} Wh/km</div>"
-                items = []
-                for _, r_ in d.iterrows():
-                    v = r_["실제 평균 소모율(Wh/km)"]
-                    nm = r_["조건 값"]
-                    nm = TEMP_LABEL.get(nm, f"{SPEED_WORD[nm]} ({nm})" if nm in SPEED_WORD else nm)
-                    if g == "냉난방":
-                        nm = nm.replace(")", " kW)")
-                    colr = "#d23c3c" if v > a_s * 1.08 else ("#8fb0de" if v < a_s * 0.95 else "#c9ccd4")
-                    items.append((nm, v, colr, f"{int(r_['1분 구간수'])}구간 · {int(r_['트립수'])}트립"))
-                html += bar_rows(items, vmax, a_s)
-            st.markdown(html, unsafe_allow_html=True)
-            st.markdown("<div class='foot'>빨강 = 계절 평균보다 8% 넘게 높음, 파랑 = 5% 넘게 낮음. 세로선 = 계절 평균.</div>", unsafe_allow_html=True)
+    # ---- 이탈 알림 한 줄 ----
+    if len(out):
+        txt = " · ".join(f"<b>{short(t)}</b> {'정상 범위 이탈' if j == '이상' else '주의'}(예측보다 {abs(v):.0f}% {'많이' if v > 0 else '적게'} 씀)"
+                         for t, j, v in out.sort_values("판정", key=lambda x: x.map({"이상": 0, "주의": 1}))[["트립", "판정", "차이(%)"]].values)
+        st.markdown(f"<div class='banner' style='background:#fbe9e7;color:#b03a2e;margin-top:12px;padding:12px 18px'>"
+                    f"⚠ {season}{tag} {txt} → 3 이탈 모니터링에서 1분 흐름 보기</div>", unsafe_allow_html=True)
+    else:
+        st.markdown(f"<div class='banner' style='background:#e8f4ea;color:#2e7d32;margin-top:12px;padding:12px 18px'>"
+                    f"{season} {len(mg)}트립 모두 정상 범위 안이에요.</div>", unsafe_allow_html=True)
 
-    if sub == SUBS[page][1]:
-        st.write("")
-        L2, R2 = st.columns(2, gap="medium")
-        SC = {"여름": "#d9822b", "겨울": "#3b6fb6"}
-        with L2.container(border=True):
-            box_title(st, "트립별 전력 소모율 (Wh/km)", "두 계절 비교")
-            fb = go.Figure()
-            for s_ in ["여름", "겨울"]:
-                t = tp[tp["계절"] == s_]
-                fb.add_trace(go.Box(y=t["소모율"], name=f"{s_} (n={len(t)}트립)", marker_color=SC[s_], boxpoints="all", jitter=0.4,
-                                    pointpos=0, text=t["트립"], hovertemplate="%{text}: %{y:.0f} Wh/km<extra></extra>"))
-            layout(fb, 300, showlegend=False, yaxis_title="Wh/km", margin=dict(l=10, r=10, t=10, b=10))
-            st.plotly_chart(fb, width="stretch", config={"displayModeBar": False})
-        with R2.container(border=True):
-            box_title(st, "냉난방이 완충 주행거리에 주는 영향", "트립 중앙값 · 냉난방 0 가정")
-            t5 = pd.DataFrame([{"계절": s_, "실제": tp[tp["계절"] == s_]["거리"].median(), "끔": tp[tp["계절"] == s_]["거리_끔"].median()}
-                               for s_ in ["여름", "겨울"]])
-            fr = go.Figure()
-            fr.add_trace(go.Bar(x=t5["계절"], y=t5["실제"], name="실제 (냉난방 포함)", marker_color=[SC[x] for x in t5["계절"]],
-                                text=[f"{v:.0f} km" for v in t5["실제"]], textposition="inside"))
-            fr.add_trace(go.Bar(x=t5["계절"], y=t5["끔"] - t5["실제"], name="냉난방이 쓴 만큼", marker_color="#cfd6e0",
-                                text=[f"+{d:.0f} km (+{(e / a - 1) * 100:.0f}%)" for d, e, a in zip(t5["끔"] - t5["실제"], t5["끔"], t5["실제"])],
-                                textposition="outside", cliponaxis=False))
-            layout(fr, 300, barmode="stack", yaxis_title="100% 충전 거리 (km)", margin=dict(l=10, r=10, t=10, b=10))
-            st.plotly_chart(fr, width="stretch", config={"displayModeBar": False})
+    # ---- 소모율이 높은 조건 순위 (→ 예측: 2페이지로 조건 넘김) ----
+    with st.container(border=True):
+        cb = T["조합평균"]
+        cb = cb[(cb["계절"] == season) & (cb["자료 부족"] == "아니오")].sort_values("실제 평균 소모율(Wh/km)", ascending=False)
+        box_title(st, f"{season} 소모율이 높은 조건 순위", "실제 평균 Wh/km · 30구간·5트립 이상 조합 · '예측'을 누르면 2페이지로")
+        vmax = cb["실제 평균 소모율(Wh/km)"].max() * 1.15
+        for i, (_, r_) in enumerate(cb.iterrows(), 1):
+            v = r_["실제 평균 소모율(Wh/km)"]
+            lv_ = r_["냉난방"].split(" ")[0]
+            colr = "#d23c3c" if v > a_s * 1.04 else ("#8fb0de" if v < a_s * 0.95 else "#c9ccd4")
+            nm = (f"{TEMP_LABEL[r_['외기온 단계']]} · {SPEED_WORD[r_['속도대']]} · {r_['경사 단계']} · {HEAT[season]} {lv_}"
+                  f" · {int(r_['1분 구간수'])}구간 {int(r_['트립수'])}트립")
+            q1, q2 = st.columns([7, 1], vertical_alignment="center")
+            q1.markdown(f"<div class='rk'><div class='no'>{i}</div><div><div class='nm'>{md(nm)}</div>"
+                        f"<div class='bk'><div class='bf' style='width:{v / vmax * 100:.1f}%;background:{colr}'></div>"
+                        f"<div class='avg' style='left:{a_s / vmax * 100:.1f}%'></div></div></div><div class='vv'>{v:.0f}</div></div>",
+                        unsafe_allow_html=True)
+            q2.button("예측", icon=":material/arrow_forward:", key=f"pick_{season}_{i}", on_click=pick,
+                      args=(season, r_["외기온 단계"], r_["속도대"], r_["경사 단계"], lv_), width="stretch")
+        st.markdown(f"<div class='foot'>세로선 = {season} 평균 {a_s:.0f} Wh/km. 빨강 = 평균보다 4% 넘게 높음, 파랑 = 5% 넘게 낮음.</div>",
+                    unsafe_allow_html=True)
+
+    # ---- 하단: 소모율 정의와 사용 트립 수 ----
+    st.markdown(f"<div class='foot' style='margin-top:14px'>소모율(Wh/km) = 배터리 전압 × 전류로 구한 순소비 에너지 ÷ 이동 거리 (회생으로 되찾은 에너지를 뺀 순소비, 1분 구간을 합산). "
+                f"SoC 1%p = {WH:.0f} Wh. 사용 데이터: {seg_all['트립'].nunique()}트립 (겨울 {N_TRIPS['겨울']} · 여름 {N_TRIPS['여름']}), "
+                f"1분 구간 {len(seg_all):,}개. 예측 오차는 트립 하나씩 빼고 검증한 값이에요.</div>", unsafe_allow_html=True)
 
 # ======================================================================
 # 2 에너지 소비 예측: ① 얼마나 쓰나 → ② 믿어도 되나
@@ -348,12 +333,6 @@ elif page == NAV[1]:
     st.markdown("<div class='sec'>이 조건으로 얼마나 쓰고 어디까지 가나</div>"
                 "<div class='step'>① 이 조건이면 얼마나 쓰나 → ② 그 숫자를 믿어도 되나</div>", unsafe_allow_html=True)
     c = T["조건"]
-    SUB = SUBS[NAV[1]]
-
-    def pick(t_, sp_, sl_, lv_):   # 순위에서 고른 조합을 왼쪽 조건에 넣고 예측 결과로 이동
-        S[f"temp_{season}"], S["speed"], S["slope"], S[f"lv_{season}_{t_}"] = t_, sp_, sl_, lv_
-        S["p2tab"] = SUB[0]
-
     F_, M_ = st.columns([1, 3], gap="medium")
     with F_.container(border=True):
         temp = st.selectbox("출발 기온", TEMPS[season], index=1, format_func=TEMP_LABEL.get, key=f"temp_{season}")
@@ -380,102 +359,99 @@ elif page == NAV[1]:
     mx0 = max_distance(r, soc, 0)
     sig, sig_c, sig_bg = signal(arr_p)
     with M_:
-        if sub == SUB[1]:
-            with st.container(border=True):
-                cb = T["조합평균"]
-                cb = cb[(cb["계절"] == season) & (cb["자료 부족"] == "아니오")].sort_values("실제 평균 소모율(Wh/km)", ascending=False)
-                a_s = T["조건평균"][(T["조건평균"]["계절"] == season) & (T["조건평균"]["조건 종류"] == "전체")].iloc[0]["실제 평균 소모율(Wh/km)"]
-                box_title(st, f"{season} 소모율이 높은 조건 조합 순위", "실제 평균 Wh/km · 30구간·5트립 이상 · 고르면 그 조건으로 예측")
-                vmax = cb["실제 평균 소모율(Wh/km)"].max() * 1.15
-                for i, (_, r_) in enumerate(cb.iterrows(), 1):
-                    v = r_["실제 평균 소모율(Wh/km)"]
-                    lv_ = r_["냉난방"].split(" ")[0]
-                    rr = cond_row(season, r_["외기온 단계"], r_["속도대"], r_["경사 단계"], lv_)
-                    pr = rr["주행 소모율 일반(Wh/km)"] + rr["5분 이후 난방 전력(kW)"] * 1000 / rr["속도대 평균 속도(km/h)"]
-                    colr = "#d23c3c" if v > a_s * 1.04 else ("#8fb0de" if v < a_s * 0.95 else "#c9ccd4")
-                    nm = (f"{TEMP_LABEL[r_['외기온 단계']]} · {SPEED_WORD[r_['속도대']]} · {r_['경사 단계']} · {HEAT[season]} {lv_}"
-                          f" · {int(r_['1분 구간수'])}구간 {int(r_['트립수'])}트립")
-                    q1, q2 = st.columns([6, 1], vertical_alignment="center")
-                    q1.markdown(f"<div class='rk'><div class='no'>{i}</div><div><div class='nm'>{md(nm)}</div>"
-                                f"<div class='bk'><div class='bf' style='width:{v / vmax * 100:.1f}%;background:{colr}'></div>"
-                                f"<div class='avg' style='left:{a_s / vmax * 100:.1f}%'></div></div></div>"
-                                f"<div class='vv'>{v:.0f}<div class='sub' style='font-weight:400'>예측 {pr:.0f}</div></div></div>",
-                                unsafe_allow_html=True)
-                    q2.button("예측", icon=":material/arrow_forward:", key=f"pick_{season}_{i}", on_click=pick,
-                              args=(r_["외기온 단계"], r_["속도대"], r_["경사 단계"], lv_), width="stretch")
-                st.markdown(f"<div class='foot'>오른쪽 큰 숫자 = 실제 평균, 그 아래 = 같은 조건의 모델 예측(출발 5분 이후). 세로선 = {season} 평균 {a_s:.0f} Wh/km. "
-                            "'예측'을 누르면 왼쪽 조건이 바뀌고 예측 결과로 넘어가요. 운행 거리·출발 잔량은 그대로예요.</div>",
+        msg = {"갈 수 있음": f"도착 후 {GREEN:.0f}% 이상 남음", "주의": f"도착 잔량 {RED:.0f}~{GREEN:.0f}%",
+               "충전 먼저": f"도착 잔량 {RED:.0f}% 미만"}[sig]
+        st.markdown(f"<div class='banner' style='background:{sig_bg};color:{sig_c}'><b>{sig}</b>{msg}"
+                    + (f" · 학습 자료가 적은 조건({n_seg}구간·{n_trip}트립)이라 참고값" if few else "") + f"{tag}</div>",
+                    unsafe_allow_html=True)
+        k = st.columns(4 if arr_p < reserve else 3)
+        kpi(k[0], "필요 에너지", f"{tot / 1000:.2f}", "kWh", f"배터리 {use_p:.1f}%p · 약 {minutes:.0f}분 운전")
+        kpi(k[1], "도착 SoC", f"{arr_p:.1f}", "%", f"출발 {soc}%에서 {dist} km 뒤", sig_c)
+        kpi(k[2], "갈 수 있는 최대 거리", f"{mx:.0f}", "km", f"잔량 {reserve}% 남김 · 0%까지 {mx0:.0f} km")
+        if arr_p < reserve:   # 현재 SoC가 모자랄 때만
+            kpi(k[3], "필요한 최소 출발 SoC", f"{need:.0f}", "%", f"지금보다 {need - soc:.0f}%p 더 충전" if need <= 100
+                else "100%로도 모자람 → 중간 충전", "#c0392b")
+        st.write("")
+        with st.container(border=True):
+            box_title(st, "① 거리별 도착 SoC", f"냉난방이 필요 에너지의 {(h5 + hl) / tot * 100:.0f}%")
+            Ls = np.arange(0, 101, 1.0)
+            sp = [soc - used_pct(r, L) for L in Ls]
+            f = go.Figure()
+            f.add_hrect(y0=-100, y1=RED, fillcolor="#c0392b", opacity=.06, line_width=0)
+            f.add_hrect(y0=RED, y1=GREEN, fillcolor="#e0a100", opacity=.07, line_width=0)
+            f.add_trace(go.Scatter(x=Ls, y=sp, line=dict(color=BLUE, width=3), hovertemplate="%{x:.0f} km → 도착 %{y:.1f}%<extra></extra>"))
+            f.add_hline(y=reserve, line=dict(color="#555", dash="dot"), annotation_text=f"남길 잔량 {reserve}%")
+            f.add_vline(x=dist, line=dict(color="#222"), annotation_text=f"{dist} km")
+            if 0 < mx <= 100:
+                f.add_vline(x=mx, line=dict(color=BLUE, dash="dot"), annotation_text=f"최대 {mx:.0f} km", annotation_position="bottom right")
+            layout(f, 280, xaxis_title="운행 거리 (km)", yaxis_title="도착 SoC (%)", showlegend=False, margin=dict(l=10, r=10, t=10, b=10))
+            f.update_yaxes(range=[min(-5, min(sp) - 2), 100])
+            st.plotly_chart(f, width="stretch", config={"displayModeBar": False})
+        st.write("")
+        with st.container(border=True):
+            parts = [("주행", drive_wh, "#8a8d99"), ("출발 5분 냉난방", h5, "#d23c3c"), ("5분 이후 냉난방", hl, "#e88b87")]
+            bar = "".join(f"<div style='width:{w / tot * 100:.2f}%;background:{cl};color:#fff;text-align:center;font-size:.8rem;"
+                          f"line-height:28px;overflow:hidden;white-space:nowrap'>{w / tot * 100:.0f}%</div>" for _, w, cl in parts if w > 0)
+            leg = " &nbsp; ".join(f"<span style='color:{cl}'>■</span> {n_} <b>{w / tot * 100:.0f}%</b> ({w / 1000:.2f} kWh)" for n_, w, cl in parts)
+            st.markdown(f"<div class='bt'><span>에너지가 어디에 쓰이나</span><span class='btr'>{dist} km · 합계 {tot / 1000:.2f} kWh</span></div>"
+                        f"<div style='display:flex;gap:2px;border-radius:6px;overflow:hidden'>{bar}</div>"
+                        f"<div class='sub' style='margin-top:8px;font-size:.88rem'>{leg}</div>", unsafe_allow_html=True)
+        st.write("")
+        with st.container(border=True):
+            box_title(st, "② 예측 근거", "출발 5분 제외 · 같은 계절 기준")
+            a1, a2, a3 = st.columns([5, 3, 3], gap="large")
+            # 영향 요인
+            cs = c[(c["계절"] == season) & (c["경사 단계"] == "평지") & (c["5분 이후 난방"] == "보통")]
+            D = cs.pivot(index="외기온 단계", columns="속도대", values="주행 소모율 일반(Wh/km)")
+            V = cs.groupby("속도대")["속도대 평균 속도(km/h)"].first()
+            P = {lv: c[(c["계절"] == season) & (c["5분 이후 난방"] == lv)]["5분 이후 난방 전력(kW)"].iloc[0] for lv in LEVELS}
+            Pbar, inv_bar = np.mean(list(P.values())), np.mean([1 / V[s_] for s_ in SPEEDS])
+            base = D.values.mean() + Pbar * 1000 * inv_bar
+            FAC = [(f"출발 기온 {TEMP_LABEL[temp]}", D.loc[temp].mean() - D.values.mean()),
+                   (f"속도 {SPEED_WORD[speed]}", (D.loc[temp, speed] - D.loc[temp].mean()) + Pbar * 1000 * (1 / V[speed] - inv_bar)),
+                   (f"냉난방 {level}", (P[level] - Pbar) * 1000 / V[speed]),
+                   (f"경사 {slope}", r["주행 소모율 일반(Wh/km)"] - D.loc[temp, speed])]
+            tot_ = sum(v for _, v in FAC)
+            pred_rate = base + tot_
+            lim = max(max(abs(v) for _, v in FAC), abs(tot_)) * 1.1 + 1
+            items = [(n_, v, "#d9822b" if v > 0 else "#4f8a2a", f"{v:+.0f} ({v / base * 100:+.0f}%)")
+                     for n_, v in sorted(FAC, key=lambda x: abs(x[1]), reverse=True)]
+            items.append((f"합계 → 예측 {pred_rate:.0f}", tot_, BLUE, f"{tot_:+.0f} ({tot_ / base * 100:+.0f}%)"))
+            a1.markdown(f"<div class='lab'><b>영향 요인</b> · {season} 기준 평균 {base:.0f} Wh/km를 고른 조건이 바꾸는 정도 (Wh/km)</div>"
+                        + div_rows(items, lim), unsafe_allow_html=True)
+            # 비슷한 과거 구간 (출발 5분 이후 1분 구간, 30구간·5트립이 안 되면 조건을 넓힘)
+            sg = seg_all
+            base_q = (sg["계절"] == season) & (~sg["출발 후 5분 이내"].astype(str).str.lower().eq("true"))
+            lvf = LEVEL_FULL[season][level]
+            steps = [("기온·속도·경사·냉난방 모두 같음", (sg["외기온 단계"] == temp) & (sg["속도대"] == speed) &
+                      (sg["경사 단계"] == slope) & (sg["냉난방 단계"] == lvf)),
+                     ("경사만 빼고 같음", (sg["외기온 단계"] == temp) & (sg["속도대"] == speed) & (sg["냉난방 단계"] == lvf)),
+                     ("속도·냉난방만 같음", (sg["속도대"] == speed) & (sg["냉난방 단계"] == lvf))]
+            for how, q in steps:
+                sim = sg[base_q & q]
+                if len(sim) >= 30 and sim["트립"].nunique() >= 5:
+                    break
+            if len(sim):
+                real = sim["실제 에너지(Wh)"].sum() / sim["이동 거리(km)"].sum()
+                a2.markdown(f"<div class='lab'><b>비슷한 과거 구간의 실제 소모율</b></div>"
+                            f"<div class='big' style='margin-top:6px'>{real:.0f}<span class='unit'>Wh/km</span></div>"
+                            f"<div class='sub'>이 화면 예측 {pred_rate:.0f} · 차이 {(pred_rate / real - 1) * 100:+.0f}%</div>"
+                            f"<div class='sub' style='margin-top:6px'>{how} · {len(sim)}구간 · {sim['트립'].nunique()}트립</div>",
                             unsafe_allow_html=True)
-        else:
-            msg = {"갈 수 있음": f"도착 후 {GREEN:.0f}% 이상 남음", "주의": f"도착 잔량 {RED:.0f}~{GREEN:.0f}%",
-                   "충전 먼저": f"도착 잔량 {RED:.0f}% 미만"}[sig]
-            st.markdown(f"<div class='banner' style='background:{sig_bg};color:{sig_c}'><b>{sig}</b>{msg}"
-                        + (f" · 학습 자료가 적은 조건({n_seg}구간·{n_trip}트립)이라 참고값" if few else "") + f"{tag}</div>",
-                        unsafe_allow_html=True)
-            k = st.columns(4)
-            kpi(k[0], "필요 에너지", f"{tot / 1000:.2f}", "kWh", f"배터리 {use_p:.1f}%p · 약 {minutes:.0f}분 운전")
-            kpi(k[1], "도착 SoC", f"{arr_p:.1f}", "%", f"출발 {soc}%에서 {dist} km 뒤", sig_c)
-            kpi(k[2], "갈 수 있는 최대 거리", f"{mx:.0f}", "km", f"잔량 {reserve}% 남김 · 0%까지 {mx0:.0f} km")
-            if arr_p < reserve:
-                kpi(k[3], "필요한 최소 출발 SoC", f"{need:.0f}", "%", f"지금보다 {need - soc:.0f}%p 더 충전" if need <= 100
-                    else "100%로도 모자람 → 중간 충전", "#c0392b")
+                mae_c = sim["오차"].abs().mean()
+                ok = len(sim) >= 30 and sim["트립"].nunique() >= 5
+                a3.markdown(f"<div class='lab'><b>예측 신뢰도 (이 조건 기준)</b></div>"
+                            f"<div class='big' style='margin-top:6px'>±{mae_c:.0f}<span class='unit'>Wh/km</span></div>"
+                            f"<div class='sub'>1분 구간 평균 오차 (MAE) · 실제의 {mae_c / real * 100:.0f}%</div>"
+                            f"<div class='sub' style='margin-top:6px'>표본 {len(sim)}구간 · {sim['트립'].nunique()}트립"
+                            + ("" if ok else " · <span style='color:#c0392b'>표본 적음(30구간·5트립 미만), 참고용</span>") + "</div>",
+                            unsafe_allow_html=True)
             else:
-                kpi(k[3], "필요한 최소 출발 SoC", f"{need:.0f}", "%", f"현재 {soc}%로 충분")
-            st.write("")
-            with st.container(border=True):
-                box_title(st, "① 거리별 도착 SoC", f"냉난방이 필요 에너지의 {(h5 + hl) / tot * 100:.0f}%")
-                Ls = np.arange(0, 101, 1.0)
-                sp = [soc - used_pct(r, L) for L in Ls]
-                f = go.Figure()
-                f.add_hrect(y0=-100, y1=RED, fillcolor="#c0392b", opacity=.06, line_width=0)
-                f.add_hrect(y0=RED, y1=GREEN, fillcolor="#e0a100", opacity=.07, line_width=0)
-                f.add_trace(go.Scatter(x=Ls, y=sp, line=dict(color=BLUE, width=3), hovertemplate="%{x:.0f} km → 도착 %{y:.1f}%<extra></extra>"))
-                f.add_hline(y=reserve, line=dict(color="#555", dash="dot"), annotation_text=f"남길 잔량 {reserve}%")
-                f.add_vline(x=dist, line=dict(color="#222"), annotation_text=f"{dist} km")
-                if 0 < mx <= 100:
-                    f.add_vline(x=mx, line=dict(color=BLUE, dash="dot"), annotation_text=f"최대 {mx:.0f} km", annotation_position="bottom right")
-                layout(f, 280, xaxis_title="운행 거리 (km)", yaxis_title="도착 SoC (%)", showlegend=False, margin=dict(l=10, r=10, t=10, b=10))
-                f.update_yaxes(range=[min(-5, min(sp) - 2), 100])
-                st.plotly_chart(f, width="stretch", config={"displayModeBar": False})
-            st.write("")
-            with st.container(border=True):
-                parts = [("주행", drive_wh, "#8a8d99"), ("출발 5분 냉난방", h5, "#d23c3c"), ("5분 이후 냉난방", hl, "#e88b87")]
-                bar = "".join(f"<div style='width:{w / tot * 100:.2f}%;background:{cl};color:#fff;text-align:center;font-size:.8rem;"
-                              f"line-height:28px;overflow:hidden;white-space:nowrap'>{w / tot * 100:.0f}%</div>" for _, w, cl in parts if w > 0)
-                leg = " &nbsp; ".join(f"<span style='color:{cl}'>■</span> {n_} <b>{w / tot * 100:.0f}%</b> ({w / 1000:.2f} kWh)" for n_, w, cl in parts)
-                st.markdown(f"<div class='bt'><span>에너지가 어디에 쓰이나</span><span class='btr'>{dist} km · 합계 {tot / 1000:.2f} kWh</span></div>"
-                            f"<div style='display:flex;gap:2px;border-radius:6px;overflow:hidden'>{bar}</div>"
-                            f"<div class='sub' style='margin-top:8px;font-size:.88rem'>{leg}</div>", unsafe_allow_html=True)
-            st.write("")
-            with st.container(border=True):
-                box_title(st, "② 예측 근거", "출발 5분 제외 · 같은 계절 평지 기준 평균과 비교")
-                a1, a2 = st.columns([3, 2], gap="large")
-                cs = c[(c["계절"] == season) & (c["경사 단계"] == "평지") & (c["5분 이후 난방"] == "보통")]
-                D = cs.pivot(index="외기온 단계", columns="속도대", values="주행 소모율 일반(Wh/km)")
-                V = cs.groupby("속도대")["속도대 평균 속도(km/h)"].first()
-                P = {lv: c[(c["계절"] == season) & (c["5분 이후 난방"] == lv)]["5분 이후 난방 전력(kW)"].iloc[0] for lv in LEVELS}
-                Pbar, inv_bar = np.mean(list(P.values())), np.mean([1 / V[s_] for s_ in SPEEDS])
-                base = D.values.mean() + Pbar * 1000 * inv_bar
-                FAC = [(f"출발 기온 {TEMP_LABEL[temp]}", D.loc[temp].mean() - D.values.mean()),
-                       (f"속도 {SPEED_WORD[speed]}", (D.loc[temp, speed] - D.loc[temp].mean()) + Pbar * 1000 * (1 / V[speed] - inv_bar)),
-                       (f"냉난방 {level}", (P[level] - Pbar) * 1000 / V[speed]),
-                       (f"경사 {slope}", r["주행 소모율 일반(Wh/km)"] - D.loc[temp, speed])]
-                tot_ = sum(v for _, v in FAC)
-                lim = max(max(abs(v) for _, v in FAC), abs(tot_)) * 1.1 + 1
-                items = [(n_, v, "#d9822b" if v > 0 else "#4f8a2a", f"{v:+.0f} ({v / base * 100:+.0f}%)")
-                         for n_, v in sorted(FAC, key=lambda x: abs(x[1]), reverse=True)]
-                items.append((f"합계 → 예측 {base + tot_:.0f}", tot_, BLUE, f"{tot_:+.0f} ({tot_ / base * 100:+.0f}%)"))
-                a1.markdown(f"<div class='lab'>고른 조건이 {season} 기준 평균 {base:.0f} Wh/km를 바꾸는 정도 (Wh/km, 영향 큰 순)</div>"
-                            + div_rows(items, lim), unsafe_allow_html=True)
-                pf = T["성능"]
-                m_ = pf[(pf["방법"] == PERF_MODEL) & (pf["계절"] == season)].iloc[0]
-                b_ = pf[(pf["방법"] == PERF_BASE) & (pf["계절"] == season)].iloc[0]
-                a2.markdown(f"<div class='lab'>실제 트립으로 검증한 신뢰도 ({season} {N_TRIPS[season]}트립, 처음 보는 트립)</div>"
-                            f"<div class='big' style='margin-top:6px'>{m_['MAE']:.1f}<span class='unit'>Wh/km</span></div>"
-                            f"<div class='sub'>1분 구간 평균 오차 (MAE) · 계절 평균만 쓸 때 {b_['MAE']:.1f}</div>"
-                            f"<div class='big' style='margin-top:10px'>{m_['트립 MAPE']:.1f}<span class='unit'>%</span></div>"
-                            f"<div class='sub'>트립 평균 오차율 (MAPE) · 계절 평균만 쓸 때 {b_['트립 MAPE']:.1f}%</div>",
-                            unsafe_allow_html=True)
+                a2.markdown("<div class='lab'><b>비슷한 과거 구간</b></div><div class='sub'>비슷한 구간이 없어요.</div>", unsafe_allow_html=True)
+                a3.markdown("<div class='lab'><b>예측 신뢰도</b></div><div class='sub'>표본이 없어 계산할 수 없어요.</div>", unsafe_allow_html=True)
+            st.markdown("<div class='foot'>비슷한 과거 구간·신뢰도는 출발 5분 이후 1분 구간 기준. 오차는 트립 하나씩 빼고 학습한 최종 모델 예측과 실제의 차이예요. "
+                        "1분 구간은 짧아서 트립 전체 오차(① 전체 데이터의 예측 오차)보다 크게 나와요.</div>", unsafe_allow_html=True)
+
 
 # ======================================================================
 # 3 이탈 모니터링: ③ 틀리는 곳·소비가 높았던 구간
@@ -507,101 +483,99 @@ else:
         S[tkey] = trips[0]
     trip = S[tkey]
 
-    if sub == SUBS[page][0]:
-        with st.container(border=True):
-            box_title(st, "트립별 예측 대비 실제 소모 (%)", f"<span style='color:{BLUE}'>●</span> 정상 &nbsp;<span style='color:#e0a100'>●</span> 주의(±2σ) &nbsp;"
-                      f"<span style='color:#c0392b'>●</span> 이탈(±3σ) &nbsp;○ 경계 근처 &nbsp;◯ 선택한 트립")
-            f = go.Figure()
-            f.add_hrect(y0=z["경고상"], y1=z["UCL"], fillcolor="#c0392b", opacity=.06, line_width=0)
-            f.add_hrect(y0=z["LCL"], y1=z["경고하"], fillcolor="#c0392b", opacity=.06, line_width=0)
-            for y, dsh in [(z["UCL"], "dash"), (z["LCL"], "dash"), (z["경고상"], "dot"), (z["경고하"], "dot")]:
-                f.add_hline(y=y, line=dict(color="#c0392b", dash=dsh, width=1))
-            f.add_hline(y=z["중심선"], line=dict(color="#666", width=1))
-            x = [short(t) for t in mg["트립"]]
-            for j in ["정상", "주의", "이상"]:
-                s_ = mg[(mg["판정"] == j) & (mg["경계 근처"] != "예")]
-                lab = [f"{short(t)} {v:+.1f}%" if j != "정상" else "" for t, v in s_[["트립", "차이(%)"]].values]
-                f.add_trace(go.Scatter(x=[short(t) for t in s_["트립"]], y=s_["차이(%)"], mode="markers+text", text=lab,
-                                       textposition="middle right", textfont=dict(size=11, color="#555"),
-                                       marker=dict(size=11, color=JUDGE_COLOR[j]), customdata=s_[["트립", "실제(Wh/km)", "예측(Wh/km)"]],
-                                       hovertemplate="%{customdata[0]}<br>차이 %{y:+.1f}%<br>실제 %{customdata[1]:.0f} · 예측 %{customdata[2]:.0f} Wh/km<extra></extra>"))
-            nb = mg[mg["경계 근처"] == "예"]
-            if len(nb):
-                f.add_trace(go.Scatter(x=[short(t) for t in nb["트립"]], y=nb["차이(%)"], mode="markers+text",
-                                       marker=dict(size=11, color="white", line=dict(color=JUDGE_COLOR[nb['판정'].iloc[0]] if nb['판정'].iloc[0] != "정상" else BLUE, width=2)),
-                                       text=[f"{short(t)} {v:+.1f}%" for t, v in nb[["트립", "차이(%)"]].values], textposition="middle right",
-                                       textfont=dict(size=11, color="#555"), customdata=nb[["트립", "실제(Wh/km)", "예측(Wh/km)"]],
-                                       hovertemplate="%{customdata[0]} (경계 근처)<br>차이 %{y:+.1f}%<extra></extra>"))
-            sel = mg[mg["트립"] == trip]
-            f.add_trace(go.Scatter(x=[short(trip)], y=sel["차이(%)"], mode="markers", hoverinfo="skip",
-                                   marker=dict(size=19, color="rgba(0,0,0,0)", line=dict(color="#222", width=2.5))))
-            layout(f, 330, showlegend=False, margin=dict(l=10, r=10, t=10, b=10), yaxis_title="예측 대비 (%)")
-            f.update_yaxes(ticksuffix="%", range=[min(z["LCL"], mg["차이(%)"].min()) - 8, max(z["UCL"], mg["차이(%)"].max()) + 8])
-            f.update_xaxes(showgrid=False, showticklabels=False, categoryorder="array", categoryarray=x)
-            st.plotly_chart(f, width="stretch", on_select="rerun", selection_mode="points", key=f"cc_{season}", config={"displayModeBar": False})
-            st.markdown("<div class='foot'>위쪽 = 예측보다 많이 씀, 아래쪽 = 적게 씀(기록 확인 대상) · 트립 이름 순 · 점을 누르면 '선택한 트립 1분 흐름' 탭으로 넘어가요</div>",
-                        unsafe_allow_html=True)
+    with st.container(border=True):
+        box_title(st, "트립별 예측 대비 실제 소모 (%)", f"<span style='color:{BLUE}'>●</span> 정상 &nbsp;<span style='color:#e0a100'>●</span> 주의(±2σ) &nbsp;"
+                  f"<span style='color:#c0392b'>●</span> 이탈(±3σ) &nbsp;○ 경계 근처 &nbsp;◯ 선택한 트립")
+        f = go.Figure()
+        f.add_hrect(y0=z["경고상"], y1=z["UCL"], fillcolor="#c0392b", opacity=.06, line_width=0)
+        f.add_hrect(y0=z["LCL"], y1=z["경고하"], fillcolor="#c0392b", opacity=.06, line_width=0)
+        for y, dsh in [(z["UCL"], "dash"), (z["LCL"], "dash"), (z["경고상"], "dot"), (z["경고하"], "dot")]:
+            f.add_hline(y=y, line=dict(color="#c0392b", dash=dsh, width=1))
+        f.add_hline(y=z["중심선"], line=dict(color="#666", width=1))
+        x = [short(t) for t in mg["트립"]]
+        for j in ["정상", "주의", "이상"]:
+            s_ = mg[(mg["판정"] == j) & (mg["경계 근처"] != "예")]
+            lab = [f"{short(t)} {v:+.1f}%" if j != "정상" else "" for t, v in s_[["트립", "차이(%)"]].values]
+            f.add_trace(go.Scatter(x=[short(t) for t in s_["트립"]], y=s_["차이(%)"], mode="markers+text", text=lab,
+                                   textposition="middle right", textfont=dict(size=11, color="#555"),
+                                   marker=dict(size=11, color=JUDGE_COLOR[j]), customdata=s_[["트립", "실제(Wh/km)", "예측(Wh/km)"]],
+                                   hovertemplate="%{customdata[0]}<br>차이 %{y:+.1f}%<br>실제 %{customdata[1]:.0f} · 예측 %{customdata[2]:.0f} Wh/km<extra></extra>"))
+        nb = mg[mg["경계 근처"] == "예"]
+        if len(nb):
+            f.add_trace(go.Scatter(x=[short(t) for t in nb["트립"]], y=nb["차이(%)"], mode="markers+text",
+                                   marker=dict(size=11, color="white", line=dict(color=JUDGE_COLOR[nb['판정'].iloc[0]] if nb['판정'].iloc[0] != "정상" else BLUE, width=2)),
+                                   text=[f"{short(t)} {v:+.1f}%" for t, v in nb[["트립", "차이(%)"]].values], textposition="middle right",
+                                   textfont=dict(size=11, color="#555"), customdata=nb[["트립", "실제(Wh/km)", "예측(Wh/km)"]],
+                                   hovertemplate="%{customdata[0]} (경계 근처)<br>차이 %{y:+.1f}%<extra></extra>"))
+        sel = mg[mg["트립"] == trip]
+        f.add_trace(go.Scatter(x=[short(trip)], y=sel["차이(%)"], mode="markers", hoverinfo="skip",
+                               marker=dict(size=19, color="rgba(0,0,0,0)", line=dict(color="#222", width=2.5))))
+        layout(f, 330, showlegend=False, margin=dict(l=10, r=10, t=10, b=10), yaxis_title="예측 대비 (%)")
+        f.update_yaxes(ticksuffix="%", range=[min(z["LCL"], mg["차이(%)"].min()) - 8, max(z["UCL"], mg["차이(%)"].max()) + 8])
+        f.update_xaxes(showgrid=False, showticklabels=False, categoryorder="array", categoryarray=x)
+        st.plotly_chart(f, width="stretch", on_select="rerun", selection_mode="points", key=f"cc_{season}", config={"displayModeBar": False})
+        st.markdown("<div class='foot'>위쪽 = 예측보다 많이 씀, 아래쪽 = 적게 씀(기록 확인 대상) · 트립 이름 순 · 점을 누르면 아래 1분 흐름이 그 트립으로 바뀌어요</div>",
+                    unsafe_allow_html=True)
 
-    if sub == SUBS[page][1]:
-        st.markdown(f"<div class='step'>{trip}을 보고 있어요. 다른 트립은 '트립 관리도' 탭에서 점을 눌러 고르세요.</div>", unsafe_allow_html=True)
-        tr = mg[mg["트립"] == trip].iloc[0]
-        ts = seg[seg["트립"] == trip].sort_values("구간번호")
-        n_hi, n_fast = int((ts["에너지 판정"] == "많이 씀").sum()), int((ts["SoC 판정"] == "빨리 줄어듦").sum())
-        L_, R_ = st.columns([3, 2], gap="medium")
-        with L_.container(border=True):
-            box_title(st, f"{trip} 1분 단위 흐름 · 실제 {tr['실제(Wh/km)']:.0f} / 예측 {tr['예측(Wh/km)']:.0f} Wh/km",
-                      "막대 = 실제, 선 = 예측, ▼ = SoC 빨리 줄어듦")
-            if len(ts):
-                fs = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.1, row_heights=[0.62, 0.38],
-                                   specs=[[{}], [{"secondary_y": True}]])
-                colr = ts["에너지 판정"].map({"정상": "#a9bfe0", "적게 씀": "#7fae5a", "많이 씀": "#d23c3c"})
-                hov = (ts["외기온 단계"].map(TEMP_LABEL) + " · " + ts["속도대"].map(SPEED_LABEL) + " · " + ts["경사 단계"] + " · 냉난방 "
-                       + ts["냉난방 단계"].str.split(" ").str[0] + "<br>에너지 판정: " + ts["에너지 판정"] + " · SoC 판정: " + ts["SoC 판정"].fillna("-"))
-                fs.add_trace(go.Bar(x=ts["구간번호"], y=ts["실제 에너지(Wh)"], marker_color=colr, name="실제 에너지", customdata=hov,
-                                    hovertemplate="%{x}분째 실제 %{y:.0f} Wh<br>%{customdata}<extra></extra>"), row=1, col=1)
-                fs.add_trace(go.Scatter(x=ts["구간번호"], y=ts["예측 에너지(Wh)"], mode="lines+markers", line=dict(color="#333", width=1.5),
-                                        marker=dict(size=4), name="예측 에너지", hovertemplate="%{x}분째 예측 %{y:.0f} Wh<extra></extra>"), row=1, col=1)
-                fz = ts[ts["SoC 판정"] == "빨리 줄어듦"]
-                if len(fz):
-                    fs.add_trace(go.Scatter(x=fz["구간번호"], y=fz["실제 에너지(Wh)"] * 1.08 + 5, mode="markers", name="SoC 빨리 줄어듦",
-                                            marker=dict(symbol="triangle-down", size=11, color="#9a6b00"),
-                                            hovertemplate="%{x}분째 SoC가 에너지보다 빨리 줄어듦<extra></extra>"), row=1, col=1)
-                fs.add_trace(go.Scatter(x=ts["구간번호"], y=ts["평균 속도(km/h)"], mode="lines", line=dict(color="#555", width=2), name="속도 (km/h)",
-                                        hovertemplate="%{x}분째 %{y:.0f} km/h<extra></extra>"), row=2, col=1)
-                fs.add_trace(go.Bar(x=ts["구간번호"], y=ts["냉난방 전력(kW)"], marker_color="#e8b27a", opacity=.6, name="냉난방 (kW)",
-                                    hovertemplate="%{x}분째 냉난방 %{y:.2f} kW<extra></extra>"), row=2, col=1, secondary_y=True)
-                layout(fs, 430, margin=dict(l=10, r=10, t=10, b=10), legend=dict(orientation="h", y=-0.15))
-                fs.update_xaxes(title_text="출발 후 경과 시간 (분)", row=2, col=1)
-                fs.update_yaxes(title_text="에너지 (Wh)", row=1, col=1)
-                fs.update_yaxes(title_text="속도", row=2, col=1)
-                fs.update_yaxes(title_text="냉난방 kW", row=2, col=1, secondary_y=True, showgrid=False)
-                st.plotly_chart(fs, width="stretch", key=f"seg_{trip}", config={"displayModeBar": False})
-            else:
-                st.caption("이 트립은 1분 구간 자료가 없어요.")
+    st.write("")
+    tr = mg[mg["트립"] == trip].iloc[0]
+    ts = seg[seg["트립"] == trip].sort_values("구간번호")
+    n_hi, n_fast = int((ts["에너지 판정"] == "많이 씀").sum()), int((ts["SoC 판정"] == "빨리 줄어듦").sum())
+    L_, R_ = st.columns([3, 2], gap="medium")
+    with L_.container(border=True):
+        box_title(st, f"{trip} 1분 단위 흐름 · 실제 {tr['실제(Wh/km)']:.0f} / 예측 {tr['예측(Wh/km)']:.0f} Wh/km",
+                  "막대 = 실제, 선 = 예측, ▼ = SoC 빨리 줄어듦")
+        if len(ts):
+            fs = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.1, row_heights=[0.62, 0.38],
+                               specs=[[{}], [{"secondary_y": True}]])
+            colr = ts["에너지 판정"].map({"정상": "#a9bfe0", "적게 씀": "#7fae5a", "많이 씀": "#d23c3c"})
+            hov = (ts["외기온 단계"].map(TEMP_LABEL) + " · " + ts["속도대"].map(SPEED_LABEL) + " · " + ts["경사 단계"] + " · 냉난방 "
+                   + ts["냉난방 단계"].str.split(" ").str[0] + "<br>에너지 판정: " + ts["에너지 판정"] + " · SoC 판정: " + ts["SoC 판정"].fillna("-"))
+            fs.add_trace(go.Bar(x=ts["구간번호"], y=ts["실제 에너지(Wh)"], marker_color=colr, name="실제 에너지", customdata=hov,
+                                hovertemplate="%{x}분째 실제 %{y:.0f} Wh<br>%{customdata}<extra></extra>"), row=1, col=1)
+            fs.add_trace(go.Scatter(x=ts["구간번호"], y=ts["예측 에너지(Wh)"], mode="lines+markers", line=dict(color="#333", width=1.5),
+                                    marker=dict(size=4), name="예측 에너지", hovertemplate="%{x}분째 예측 %{y:.0f} Wh<extra></extra>"), row=1, col=1)
+            fz = ts[ts["SoC 판정"] == "빨리 줄어듦"]
+            if len(fz):
+                fs.add_trace(go.Scatter(x=fz["구간번호"], y=fz["실제 에너지(Wh)"] * 1.08 + 5, mode="markers", name="SoC 빨리 줄어듦",
+                                        marker=dict(symbol="triangle-down", size=11, color="#9a6b00"),
+                                        hovertemplate="%{x}분째 SoC가 에너지보다 빨리 줄어듦<extra></extra>"), row=1, col=1)
+            fs.add_trace(go.Scatter(x=ts["구간번호"], y=ts["평균 속도(km/h)"], mode="lines", line=dict(color="#555", width=2), name="속도 (km/h)",
+                                    hovertemplate="%{x}분째 %{y:.0f} km/h<extra></extra>"), row=2, col=1)
+            fs.add_trace(go.Bar(x=ts["구간번호"], y=ts["냉난방 전력(kW)"], marker_color="#e8b27a", opacity=.6, name="냉난방 (kW)",
+                                hovertemplate="%{x}분째 냉난방 %{y:.2f} kW<extra></extra>"), row=2, col=1, secondary_y=True)
+            layout(fs, 430, margin=dict(l=10, r=10, t=10, b=10), legend=dict(orientation="h", y=-0.15))
+            fs.update_xaxes(title_text="출발 후 경과 시간 (분)", row=2, col=1)
+            fs.update_yaxes(title_text="에너지 (Wh)", row=1, col=1)
+            fs.update_yaxes(title_text="속도", row=2, col=1)
+            fs.update_yaxes(title_text="냉난방 kW", row=2, col=1, secondary_y=True, showgrid=False)
+            st.plotly_chart(fs, width="stretch", key=f"seg_{trip}", config={"displayModeBar": False})
+        else:
+            st.caption("이 트립은 1분 구간 자료가 없어요.")
 
-        with R_.container(border=True):
-            jd = tr["판정"].replace("이상", "이탈")
-            jc = {"정상": ("#e8eef8", BLUE), "주의": ("#fdf1d3", "#9a6b00"), "이탈": ("#fbe3e1", "#b03a2e")}[jd]
-            st.markdown(f"<div class='bt'><span>이 트립 요약<span class='badge' style='background:{jc[0]};color:{jc[1]}'>{jd} · 예측보다 "
-                        f"{abs(tr['차이(%)']):.0f}% {'많이' if tr['차이(%)'] > 0 else '적게'} 씀</span></span></div>", unsafe_allow_html=True)
-            rows = [("거리", "거리(km)", "{:.1f} km"), ("시간", "시간(분)", "{:.0f}분"), ("평균 속도", "평균 속도(km/h)", "{:.0f} km/h"),
-                    ("냉난방 전력", "냉난방(kW)", "{:.2f} kW"), ("외기온", "외기온(°C)", "{:.1f}°C"),
-                    ("출발 배터리 온도", "출발 배터리(°C)", "{:.0f}°C"), ("경사 평균", "경사 평균(%)", "{:+.2f}%")]
-            mean_ = mg.mean(numeric_only=True)
-            diff = []
-            html = "<table class='cmp'><tr><th>조건</th><th>이 트립</th><th>계절 평균</th></tr>"
-            for nm, col, fmt in rows:
-                v, m = tr[col], mean_[col]
-                big_ = col not in ("경사 평균(%)", "외기온(°C)") and m and abs(v / m - 1) >= 0.4
-                if col == "외기온(°C)":
-                    big_ = abs(v - m) >= 3
-                if big_:
-                    diff.append(f"{nm} {fmt.format(v)} (평균 {fmt.format(m)})")
-                style = " style='color:#c0392b;font-weight:700'" if big_ else ""
-                html += f"<tr><td>{nm}</td><td{style}>{fmt.format(v)}</td><td>{fmt.format(m)}</td></tr>"
-            html += (f"<tr><td>많이 쓴 1분 구간</td><td>{n_hi}개</td><td>-</td></tr>"
-                     f"<tr><td>SoC 빨리 줄어든 1분 구간</td><td>{n_fast}개</td><td>-</td></tr></table>")
-            st.markdown(f"<div class='sub' style='margin-bottom:8px'>계절 평균과 크게 다른 조건: {md(', '.join(diff)) if diff else '없음'}</div>"
-                        + html, unsafe_allow_html=True)
-            st.markdown("<div class='foot'>빨강 = 계절 평균과 40% 넘게(외기온은 3°C 넘게) 다름. 원인이라고 단정하지 않고 함께 볼 조건이에요.</div>",
-                        unsafe_allow_html=True)
+    with R_.container(border=True):
+        jd = tr["판정"].replace("이상", "이탈")
+        jc = {"정상": ("#e8eef8", BLUE), "주의": ("#fdf1d3", "#9a6b00"), "이탈": ("#fbe3e1", "#b03a2e")}[jd]
+        st.markdown(f"<div class='bt'><span>이 트립 요약<span class='badge' style='background:{jc[0]};color:{jc[1]}'>{jd} · 예측보다 "
+                    f"{abs(tr['차이(%)']):.0f}% {'많이' if tr['차이(%)'] > 0 else '적게'} 씀</span></span></div>", unsafe_allow_html=True)
+        rows = [("거리", "거리(km)", "{:.1f} km"), ("시간", "시간(분)", "{:.0f}분"), ("평균 속도", "평균 속도(km/h)", "{:.0f} km/h"),
+                ("냉난방 전력", "냉난방(kW)", "{:.2f} kW"), ("외기온", "외기온(°C)", "{:.1f}°C"),
+                ("출발 배터리 온도", "출발 배터리(°C)", "{:.0f}°C"), ("경사 평균", "경사 평균(%)", "{:+.2f}%")]
+        mean_ = mg.mean(numeric_only=True)
+        diff = []
+        html = "<table class='cmp'><tr><th>조건</th><th>이 트립</th><th>계절 평균</th></tr>"
+        for nm, col, fmt in rows:
+            v, m = tr[col], mean_[col]
+            big_ = col not in ("경사 평균(%)", "외기온(°C)") and m and abs(v / m - 1) >= 0.4
+            if col == "외기온(°C)":
+                big_ = abs(v - m) >= 3
+            if big_:
+                diff.append(f"{nm} {fmt.format(v)} (평균 {fmt.format(m)})")
+            style = " style='color:#c0392b;font-weight:700'" if big_ else ""
+            html += f"<tr><td>{nm}</td><td{style}>{fmt.format(v)}</td><td>{fmt.format(m)}</td></tr>"
+        html += (f"<tr><td>많이 쓴 1분 구간</td><td>{n_hi}개</td><td>-</td></tr>"
+                 f"<tr><td>SoC 빨리 줄어든 1분 구간</td><td>{n_fast}개</td><td>-</td></tr></table>")
+        st.markdown(f"<div class='sub' style='margin-bottom:8px'>계절 평균과 크게 다른 조건: {md(', '.join(diff)) if diff else '없음'}</div>"
+                    + html, unsafe_allow_html=True)
+        st.markdown("<div class='foot'>빨강 = 계절 평균과 40% 넘게(외기온은 3°C 넘게) 다름. 원인이라고 단정하지 않고 함께 볼 조건이에요.</div>",
+                    unsafe_allow_html=True)
