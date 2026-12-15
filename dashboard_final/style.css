@@ -88,3 +88,6 @@ div[data-testid="stButtonGroup"] button[aria-checked="true"] p{font-weight:700;c
 .st-key-seasonbox{align-items:flex-end;position:relative;top:-8px}
 .sl{font-size:.8rem;color:#666;margin-bottom:-6px;text-align:right;padding-right:8px}
 .st-key-seasonbox label p{font-size:.8rem;color:#666}
+/* 3페이지 아래 줄: 1분 흐름 카드와 트립 요약 카드 높이 맞춤 */
+[data-testid="stLayoutWrapper"]:has(> .st-key-flowbox),[data-testid="stLayoutWrapper"]:has(> .st-key-tripbox){flex:1 1 auto}
+.st-key-flowbox,.st-key-tripbox{height:100%}

@@ -72,3 +72,4 @@
 - 실행 명령은 그대로: `streamlit run dashboard_final\app.py --server.port 8614`
 - 이전 한 파일판: backup/app_before_split.py
 - (수정) 3페이지 1분 흐름: 속도 선을 청록색(왼쪽 축 글자도 같은 색)으로, 냉난방 막대 위에 보이게 함. 예측 에너지 선은 검은색 유지 (이전판 backup/monitor_before_color.py)
+- (수정) 3페이지: 속도 선 진한 주황(#d35400), 속도 축 글자 검은색. 1분 흐름 카드와 트립 요약 카드 높이 맞춤(그래프 480px, CSS flowbox/tripbox). 이전판 backup/monitor_before_orange.py

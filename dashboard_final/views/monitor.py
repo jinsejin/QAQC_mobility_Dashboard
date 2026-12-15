@@ -87,7 +87,7 @@ def render(season, tag):
     ts = seg[seg["트립"] == trip].sort_values("구간번호")
     n_hi, n_fast = int((ts["에너지 판정"] == "많이 씀").sum()), int((ts["SoC 판정"] == "빨리 줄어듦").sum())
     L_, R_ = st.columns([3, 2], gap="medium")
-    with L_.container(border=True):
+    with L_.container(border=True, key="flowbox"):
         box_title(st, f"{trip} 1분 단위 흐름 · 실제 {tr['실제(Wh/km)']:.0f} / 예측 {tr['예측(Wh/km)']:.0f} Wh/km",
                   "막대 = 실제, 선 = 예측, ▼ = SoC 빨리 줄어듦")
         if len(ts):
@@ -105,22 +105,22 @@ def render(season, tag):
                 fs.add_trace(go.Scatter(x=fz["구간번호"], y=fz["실제 에너지(Wh)"] * 1.08 + 5, mode="markers", name="SoC 빨리 줄어듦",
                                         marker=dict(symbol="triangle-down", size=11, color="#9a6b00"),
                                         hovertemplate="%{x}분째 SoC가 에너지보다 빨리 줄어듦<extra></extra>"), row=1, col=1)
-            fs.add_trace(go.Scatter(x=ts["구간번호"], y=ts["평균 속도(km/h)"], mode="lines", line=dict(color="#159a8c", width=2.5), name="속도 (km/h)",
+            fs.add_trace(go.Scatter(x=ts["구간번호"], y=ts["평균 속도(km/h)"], mode="lines", line=dict(color="#d35400", width=2.5), name="속도 (km/h)",
                                     hovertemplate="%{x}분째 %{y:.0f} km/h<extra></extra>"), row=2, col=1, secondary_y=True)   # 선이 막대 위에 보이도록 보조축
             fs.add_trace(go.Bar(x=ts["구간번호"], y=ts["냉난방 전력(kW)"], marker_color="#e8b27a", opacity=.6, name="냉난방 (kW)",
                                 hovertemplate="%{x}분째 냉난방 %{y:.2f} kW<extra></extra>"), row=2, col=1)
-            layout(fs, 430, margin=dict(l=10, r=10, t=10, b=10), legend=dict(orientation="h", y=-0.15))
+            layout(fs, 480, margin=dict(l=10, r=10, t=10, b=10), legend=dict(orientation="h", y=-0.15))
             fs.update_xaxes(title_text="출발 후 경과 시간 (분)", row=2, col=1)
             fs.update_yaxes(title_text="에너지 (Wh)", row=1, col=1)
             # 아래 칸: 냉난방 막대 = 오른쪽 축(y2), 속도 선 = 왼쪽 축(y3, 막대 위에 그려짐)
             fs.update_layout(yaxis2=dict(title_text="냉난방 kW", side="right", showgrid=False),
                              yaxis3=dict(title_text="속도 (km/h)", side="left", overlaying="y2", anchor="x2", tickmode="auto", nticks=5,
-                                         title_font_color="#159a8c", tickfont_color="#159a8c", showgrid=True))
+                                         title_font_color="#1f2430", tickfont_color="#1f2430", showgrid=True))
             st.plotly_chart(fs, width="stretch", key=f"seg_{trip}", config={"displayModeBar": False})
         else:
             st.caption("이 트립은 1분 구간 자료가 없어요.")
 
-    with R_.container(border=True):
+    with R_.container(border=True, key="tripbox"):
         jd = tr["판정"].replace("이상", "이탈")
         jc = {"정상": ("#e8eef8", BLUE), "주의": ("#fdf1d3", "#9a6b00"), "이탈": ("#fbe3e1", "#b03a2e")}[jd]
         st.markdown(f"<div class='bt'><span>이 트립 요약<span class='badge' style='background:{jc[0]};color:{jc[1]}'>{jd} · 예측보다 "
