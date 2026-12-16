@@ -95,3 +95,21 @@ section[data-testid="stSidebar"] .st-key-mini_btn .stButton,section[data-testid=
 section[data-testid="stSidebar"] .st-key-mini_btn button{background:transparent !important;border:none !important;padding:4px 8px !important;min-height:32px}
 section[data-testid="stSidebar"] .st-key-mini_btn button:hover{background:#2a3140 !important}
 section[data-testid="stSidebar"] .st-key-mini_btn button p{display:none}
+/* 2페이지 아래 세 카드 (팀원 화면 기준) */
+.sb{display:flex;gap:2px;border-radius:5px;overflow:hidden;margin:4px 0 10px}
+.sb div{color:#fff;text-align:center;font-size:.8rem;overflow:hidden;white-space:nowrap}
+.lg{font-size:.9rem;color:#333;margin:4px 0}.lg b{margin-left:4px}.lgs{color:#888;font-size:.84rem}
+.sq{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;vertical-align:middle}
+hr.thin{border:none;border-top:1px solid #eceef2;margin:10px 0}
+.lab2{font-size:.85rem;color:#666;margin:6px 0 2px}.lgt{font-size:.9rem;color:#333}
+.ev{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:14px 16px;align-items:center;margin:6px 0 4px}
+.evn{background:#f1f2f5;border-radius:10px;padding:8px 14px;font-size:1.9rem;font-weight:800;color:#1f2430;white-space:nowrap}
+.evn small{font-size:1.1rem;font-weight:500;color:#666}
+.evt{font-size:.84rem;color:#555;line-height:1.7}
+.fg{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:6px}
+.fch{display:flex;justify-content:space-between;font-size:.88rem;color:#333;margin-bottom:6px}
+.fk{position:relative;height:10px;background:#f1f2f5;border-radius:5px}
+.fz{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#999}
+.ff{position:absolute;top:0;bottom:0;border-radius:5px}
+[data-testid="stLayoutWrapper"]:has(> .st-key-usebox),[data-testid="stLayoutWrapper"]:has(> .st-key-minbox){flex:1 1 auto}
+.st-key-usebox,.st-key-minbox{height:100%}
