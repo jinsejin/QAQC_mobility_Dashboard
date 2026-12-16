@@ -154,8 +154,8 @@ SPEED_WORD = {"30 미만": "정체", "30~60": "중속", "60 이상": "고속"}
 
 
 S = st.session_state
-NAV = ["1 전체 데이터", "2 에너지 소비 예측", "3 이탈 모니터링"]
-ICON = [":material/analytics:", ":material/bolt:", ":material/monitor_heart:"]
+NAV = ["1 전체 데이터", "2 에너지 소비 예측", "3 이탈 모니터링", "4 다음 시험 계획"]
+ICON = [":material/analytics:", ":material/bolt:", ":material/monitor_heart:", ":material/checklist:"]
 seg_all = T["구간"]
 
 

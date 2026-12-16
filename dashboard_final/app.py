@@ -1,6 +1,6 @@
 # BMW i3 에너지 소비 대시보드 (최종) — Streamlit 실행 파일
 # 구조: common.py(설정·데이터·계산·도우미) + style.css(화면 모양) + views/(페이지 3개)
-#   views/overview.py 1 전체 데이터 · views/predict.py 2 에너지 소비 예측 · views/monitor.py 3 이탈 모니터링
+#   views/overview.py 1 전체 데이터 · views/predict.py 2 에너지 소비 예측 · views/monitor.py 3 이탈 모니터링 · views/plan.py 4 다음 시험 계획
 # 데이터: data/대시보드용/ CSV 10개만 읽음 (재학습·수정 없음). 모델 = 안전 방식("안전빵 모델"), SoC 1%p = 228 Wh
 # 실행: .venv\Scripts\streamlit.exe run dashboard_final\app.py --server.port 8614 --theme.base light
 import sys
@@ -15,7 +15,7 @@ st.set_page_config(page_title="BMW i3 에너지 소비 시험 분석", layout="w
 st.markdown("<style>" + (HERE / "style.css").read_text(encoding="utf-8") + "</style>", unsafe_allow_html=True)
 
 from common import ICON, N_TRIPS, NAV, S, go_page, init_state, seg_all  # noqa: E402
-from views import monitor, overview, predict  # noqa: E402
+from views import monitor, overview, plan, predict  # noqa: E402
 
 init_state()
 
@@ -55,4 +55,4 @@ st.markdown("<hr class='top'>", unsafe_allow_html=True)
 tag = " (참고)" if season == "여름" else ""
 
 # ---- 페이지 그리기 ----
-{NAV[0]: overview, NAV[1]: predict, NAV[2]: monitor}[page].render(season, tag)
+{NAV[0]: overview, NAV[1]: predict, NAV[2]: monitor, NAV[3]: plan}[page].render(season, tag)

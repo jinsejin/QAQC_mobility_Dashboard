@@ -122,3 +122,8 @@ hr.thin{border:none;border-top:1px solid #eceef2;margin:10px 0}
 .tpt{font-size:.88rem;font-weight:600;color:#1f2430}.tpw{font-size:.8rem;color:#555}.tpn{font-size:.76rem;color:#888}
 [class*="st-key-tpk_"] button{min-height:30px !important;height:30px;padding:0 8px !important}
 [class*="st-key-tpk_"] button p{font-size:.82rem}
+.tps{font-size:.78rem;color:#666;line-height:1.55;margin:6px 0 4px}.tps b,.tpe b{color:#1f2430;margin-right:4px}
+.tpv{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:#444;margin:2px 0}
+[data-testid="stLayoutWrapper"]:has(> .st-key-tp1),[data-testid="stLayoutWrapper"]:has(> .st-key-tp2),
+[data-testid="stLayoutWrapper"]:has(> .st-key-tp3),[data-testid="stLayoutWrapper"]:has(> .st-key-tp4){flex:1 1 auto}
+.st-key-tp1,.st-key-tp2,.st-key-tp3,.st-key-tp4{height:100%}
