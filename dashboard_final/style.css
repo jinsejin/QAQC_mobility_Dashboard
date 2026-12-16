@@ -135,3 +135,12 @@ hr.thin{border:none;border-top:1px solid #eceef2;margin:10px 0}
 .fl.last:not(.on){background:#fbe9e7;color:#b03a2e}
 [class*="st-key-handoff_"]{background:#fbf4e6;border:1px solid #f0dfba;border-radius:12px;padding:12px 18px;margin-top:16px}
 .hof{font-size:.86rem;color:#5a4a1a;line-height:1.7}.hof b{font-size:.95rem;color:#1f2430}
+/* 4페이지 추천 목록 표 */
+.th{font-size:.78rem;color:#888;border-bottom:1px solid #e6e8ec;padding-bottom:6px}
+[class*="st-key-prow_"]{border-bottom:1px solid #f0f1f4;padding:4px 0}
+.rn{width:26px;height:26px;line-height:26px;border-radius:50%;background:#1f2430;color:#fff;text-align:center;font-weight:700;font-size:.85rem}
+.tg{display:inline-block;padding:3px 9px;border-radius:6px;font-size:.78rem;font-weight:700;white-space:nowrap}
+.cc{display:inline-block;background:#f1f2f5;border:1px solid #e1e3e8;border-radius:6px;padding:3px 8px;margin:2px 4px 2px 0;font-size:.85rem;font-weight:600;color:#1f2430}
+.td{font-size:.85rem;color:#444;line-height:1.45}.td.b{font-weight:600;color:#1f2430}.td.s{font-size:.8rem;color:#777}
+.crit{background:#fff;border:1px solid #e6e8ec;border-radius:12px;padding:12px 18px;margin-top:14px;font-size:.82rem;color:#555;line-height:1.9}
+.crit b{font-size:.92rem;color:#1f2430}.crit .tg{margin-right:6px}

@@ -5,10 +5,10 @@ import streamlit as st
 
 from common import (
     C_BASE, C_HIGH, C_LINE, C_LOW,
-    GREEN, LEVELS, LEVEL_FULL, RED, SLOPES, SPEEDS,
+    LEVELS, LEVEL_FULL, SLOPES, SPEEDS,
     SPEED_LABEL, SPEED_WORD, T, TEMPS, TEMP_LABEL, WH,
-    box_title, cond_row, energy, kpi, layout, max_distance,
-    seg_all, signal, flow_header, handoff,
+    box_title, cond_row, energy, kpi, layout,
+    seg_all, flow_header, handoff,
 )
 
 C_DRIVE, C_AFTER, C_FAC = "#8a8d99", "#e88b87", "#4a7fd0"   # 주행 회색 · 5분 이후 연빨강 · 요인 막대 파랑
@@ -27,7 +27,7 @@ def render(season, tag):
     c = T["조건"]
     F_, M_ = st.columns([1, 3], gap="medium")
     with F_.container(border=True, key="filterbox"):
-        temp = st.selectbox("출발 기온", TEMPS[season], index=1, format_func=TEMP_LABEL.get, key=f"temp_{season}")
+        temp = st.selectbox("시험 출발 기온", TEMPS[season], index=1, format_func=TEMP_LABEL.get, key=f"temp_{season}")
         speed = st.selectbox("주행 속도", SPEEDS, index=1, key="speed",
                              format_func=lambda x: f"{SPEED_WORD[x]} ({SPEED_LABEL[x]})")
         slope = st.selectbox("경사", SLOPES, index=1, key="slope", format_func=lambda x: "평지 (±0.7%)" if x == "평지" else x)
@@ -35,34 +35,33 @@ def render(season, tag):
         lv_kw = {lv: c[(c["계절"] == season) & (c["5분 이후 난방"] == lv)]["5분 이후 난방 전력(kW)"].iloc[0] for lv in LEVELS}
         level = st.selectbox("5분 이후 냉난방", LEVELS, index=LEVELS.index(auto_lv), key=f"lv_{season}_{temp}",
                              format_func=lambda x: f"{x} ({lv_kw[x]:.2f} kW)" + (" · 기본값" if x == auto_lv else ""))
-        dist = st.number_input("운행 거리 (km)", 1, 100, 30, 1, key="dist")
-        soc = st.slider("출발 잔량 (%)", 0, 100, 80, key="soc")
+        dist = st.number_input("시험 거리 (km)", 1, 100, 30, 1, key="dist")
         st.markdown("<div class='foot'>예측은 8단계 최종 모델(계절별 Ridge + 속도대×냉난방 + 출발 5분). 출발 후 5분은 모델이 따로 반영. 냉난방 기본값 = 이 기온에서 가장 흔했던 단계.</div>",
                     unsafe_allow_html=True)
-    reserve = int(GREEN)   # 도착 때 남길 최소 SoC 20% 고정
     r = cond_row(season, temp, speed, slope, level)
-    n_seg, n_trip, few = int(r["학습 구간수"]), int(r["학습 트립수"]), r["자료 부족"] == "예"
+    n_seg, n_trip = int(r["조합 구간수"]), int(r["조합 트립수"])   # 네 조건이 모두 같은 지난 시험 1분 구간 (4페이지와 같은 기준)
     drive_wh, h5, hl, minutes = energy(r, dist)
     tot = drive_wh + h5 + hl
     use_p = tot / WH
-    arr_p = soc - use_p
-    need = use_p + reserve
-    mx = max_distance(r, soc, reserve)
-    mx0 = max_distance(r, soc, 0)
-    sig, sig_c, sig_bg = signal(arr_p)
+    rate = tot / dist
+    cs = c[c["계절"] == season]
+    s_avg = cs["예측 소모율(일반)"].mean()                     # 같은 계절 모든 조건의 평균 예측 소모율
+    hv_share = (h5 + hl) / tot * 100
+    # 예측 신뢰도 = 이 조건의 학습 자료 수 (문서 3 기준: 높음 30구간·5트립, 보통 10구간·3트립)
+    if n_seg >= 30 and n_trip >= 5:
+        rel, rel_c, rel_bg, rel_msg = "신뢰 높음", "#2e7d32", "#e8f4ea", "자료가 충분해 이 예측을 시험 계획의 기준으로 써도 돼요"
+    elif n_seg >= 10 and n_trip >= 3:
+        rel, rel_c, rel_bg, rel_msg = "신뢰 보통", "#b07d00", "#fdf4dc", "예측은 참고로 쓰고, 4페이지에서 이 조건이 '다시 시험할 조건'인지 확인하세요"
+    else:
+        rel, rel_c, rel_bg, rel_msg = "신뢰 낮음", "#c0392b", "#fbe9e7", "지난 시험 자료가 적어요 → 다음 시험에서 직접 확인할 조건 후보 (4페이지 ①)"
     with M_:
-        msg = {"갈 수 있음": f"도착 후 {GREEN:.0f}% 이상 남음", "주의": f"도착 잔량 {RED:.0f}~{GREEN:.0f}%",
-               "충전 먼저": f"도착 잔량 {RED:.0f}% 미만"}[sig]
-        st.markdown(f"<div class='banner' style='background:{sig_bg};color:{sig_c}'><b>{sig}</b>{msg}"
-                    + (f" · 학습 자료가 적은 조건({n_seg}구간·{n_trip}트립)이라 참고값" if few else "") + f"{tag}</div>",
-                    unsafe_allow_html=True)
-        k = st.columns(4 if arr_p < reserve else 3)
-        kpi(k[0], "필요 에너지", f"{tot / 1000:.2f}", "kWh", f"배터리 {use_p:.1f}%p · 약 {minutes:.0f}분 운전")
-        kpi(k[1], "도착 SoC", f"{arr_p:.1f}", "%", f"출발 {soc}%에서 {dist} km 뒤", sig_c)
-        kpi(k[2], "갈 수 있는 최대 거리", f"{mx:.0f}", "km", f"잔량 {reserve}% 남김 · 0%까지 {mx0:.0f} km")
-        if arr_p < reserve:   # 현재 SoC가 모자랄 때만
-            kpi(k[3], "필요한 최소 출발 SoC", f"{need:.0f}", "%", f"지금보다 {need - soc:.0f}%p 더 충전" if need <= 100
-                else "100%로도 모자람 → 중간 충전", "#c0392b")
+        st.markdown(f"<div class='banner' style='background:{rel_bg};color:{rel_c}'><b>{rel}</b>"
+                    f"이 조건의 지난 시험 자료 {n_seg}구간·{n_trip}트립 · {rel_msg}{tag}</div>", unsafe_allow_html=True)
+        k = st.columns(4)
+        kpi(k[0], "예상 소모율", f"{rate:.0f}", "Wh/km", f"{season} 평균 {s_avg:.0f}보다 {abs(rate / s_avg - 1) * 100:.0f}% {'많이' if rate > s_avg else '적게'} 씀")
+        kpi(k[1], "시험에 쓸 에너지", f"{tot / 1000:.2f}", "kWh", f"{dist} km · 약 {minutes:.0f}분 · 배터리 {use_p:.1f}%p")
+        kpi(k[2], "냉난방 몫", f"{hv_share:.0f}", "%", "냉난방 설정을 나눠 시험할 가치" + (" 큼 (20% 이상)" if hv_share >= 20 else " 작음"))
+        kpi(k[3], "예측 신뢰도", rel.replace("신뢰 ", ""), "", f"{n_seg}구간 · {n_trip}트립 (높음 = 30구간·5트립 이상)", rel_c)
         # ---- 아래 세 카드 (팀원 화면 기준): 소모 에너지 구성비 · 출발 후 경과 분별 냉난방 전력 · 예측 근거 ----
         hv = "난방" if season == "겨울" else "냉방"
         d5 = r["출발 5분 이동 거리(km)"]
@@ -79,11 +78,11 @@ def render(season, tag):
                         + "".join(f"<div class='lg'><span class='sq' style='background:{cl}'></span>{n_} <b>{w / tot * 100:.0f}%</b>"
                                   + (f"<span class='lgs'> · {x}</span>" if x else "") + "</div>" for n_, w, cl, x in parts)
                         + "<hr class='thin'>"
-                        + f"<div class='lab2'>운행 시간 ({minutes:.0f}분)</div>"
+                        + f"<div class='lab2'>시험 시간 ({minutes:.0f}분)</div>"
                         + stack_bar([(m5 / minutes * 100, f"{m5:.0f}분", C_HIGH), (m_after / minutes * 100, f"{m_after:.0f}분", C_AFTER)], 22)
                         + f"<div class='lab2'>냉난방 에너지 ({hv_tot / 1000:.2f} kWh)</div>"
                         + stack_bar([(h5 / hv_tot * 100, f"{h5 / hv_tot * 100:.0f}%", C_HIGH), (hl / hv_tot * 100, f"{hl / hv_tot * 100:.0f}%", C_AFTER)], 22)
-                        + f"<div class='lgt'>운행 시간의 <b>{m5 / minutes * 100:.0f}%</b>에 냉난방 에너지의 <b>{h5 / hv_tot * 100:.0f}%</b> 사용</div>",
+                        + f"<div class='lgt'>시험 시간의 <b>{m5 / minutes * 100:.0f}%</b>에 냉난방 에너지의 <b>{h5 / hv_tot * 100:.0f}%</b> 사용</div>",
                         unsafe_allow_html=True)
         with R_.container(border=True, key="minbox"):
             box_title(st, "출발 후 경과 분별 냉난방 전력 (실측, kW)")
