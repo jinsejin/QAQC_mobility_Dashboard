@@ -114,3 +114,11 @@ hr.thin{border:none;border-top:1px solid #eceef2;margin:10px 0}
 .fax{display:flex;justify-content:space-between;font-size:.72rem;color:#999;margin-top:4px}
 [data-testid="stLayoutWrapper"]:has(> .st-key-usebox),[data-testid="stLayoutWrapper"]:has(> .st-key-minbox){flex:1 1 auto}
 .st-key-usebox,.st-key-minbox{height:100%}
+/* 2페이지 맨 앞: 다음 시험 추천 */
+.tph{font-size:.98rem;font-weight:700;color:#1f2430;border-left:4px solid;padding-left:8px;margin:4px 0 2px}
+.tph small{font-weight:500;color:#888;font-size:.78rem;margin-left:4px}
+.tpe{font-size:.8rem;color:#555;background:#f5f6f8;border-radius:6px;padding:5px 8px;margin:6px 0 6px}
+.tp{border-bottom:1px solid #f0f1f4;padding:6px 0}
+.tpt{font-size:.88rem;font-weight:600;color:#1f2430}.tpw{font-size:.8rem;color:#555}.tpn{font-size:.76rem;color:#888}
+[class*="st-key-tpk_"] button{min-height:30px !important;height:30px;padding:0 8px !important}
+[class*="st-key-tpk_"] button p{font-size:.82rem}

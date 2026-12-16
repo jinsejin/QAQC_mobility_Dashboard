@@ -1,4 +1,4 @@
-# 2 에너지 소비 예측: ① 이 조건이면 얼마나 쓰나 → ② 그 숫자를 믿어도 되나
+# 2 에너지 소비 예측: ① 다음에 무엇을 시험할까 → ② 이 조건으로 시험하면 얼마나 쓰나 (참고) → ③ 그 숫자를 믿어도 되나
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
@@ -10,6 +10,7 @@ from common import (
     box_title, cond_row, energy, kpi, layout, max_distance,
     seg_all, signal,
 )
+from views import plan
 
 C_DRIVE, C_AFTER, C_FAC = "#8a8d99", "#e88b87", "#4a7fd0"   # 주행 회색 · 5분 이후 연빨강 · 요인 막대 파랑
 MAX_MIN = 21   # 경과 분별 그래프는 21분까지 (그 뒤는 달린 트립이 적음)
@@ -23,8 +24,13 @@ def stack_bar(parts, h):
 
 def render(season, tag):
     """season = "겨울"/"여름", tag = 여름이면 " (참고)"."""
-    st.markdown("<div class='sec'>이 조건으로 얼마나 쓰고 어디까지 가나</div>"
-                "<div class='step'>① 이 조건이면 얼마나 쓰나 → ② 그 숫자를 믿어도 되나</div>", unsafe_allow_html=True)
+    st.markdown("<div class='sec'>다음 시험 계획</div>"
+                "<div class='step'>① 다음에 무엇을 시험할까 → ② 이 조건으로 시험하면 얼마나 쓰나 (참고) → ③ 그 숫자를 믿어도 되나</div>",
+                unsafe_allow_html=True)
+    plan.render(season)
+    st.markdown("<div class='sec' style='font-size:1.1rem;margin-top:14px'>이 조건으로 시험하면 얼마나 쓰나 (참고)</div>"
+                "<div class='step'>조건을 고르거나 위 ②의 '보기'를 누르면, 그 조건으로 시험할 때 쓸 에너지와 도착 잔량을 미리 계산해요</div>",
+                unsafe_allow_html=True)
     c = T["조건"]
     F_, M_ = st.columns([1, 3], gap="medium")
     with F_.container(border=True, key="filterbox"):
