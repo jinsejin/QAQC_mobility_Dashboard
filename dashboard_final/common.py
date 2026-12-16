@@ -36,11 +36,11 @@ C_HVAC = "#5e8c6a"   # 냉난방 선 = 톤 다운된 초록 (빨강 '많이 씀'
 
 
 @st.cache_data
-def load():
-    return {k: pd.read_csv(DATA / f, encoding="utf-8-sig") for k, f in FILES.items()}
+def load(files):   # 파일 목록을 인자로 받아서, 목록이 바뀌면 캐시도 새로 읽음 (배포 앱이 옛 캐시를 쓰지 않게)
+    return {k: pd.read_csv(DATA / f, encoding="utf-8-sig") for k, f in files}
 
 
-T = load()
+T = {k: v.copy() for k, v in load(tuple(FILES.items())).items()}
 # 2페이지 예측 = 8단계 최종 모델 (계절별 Ridge + 속도대×냉난방 + 출발 5분, 2026-12-16 사용자 결정)
 # 조건표 각 줄에 8단계 예측 소모율(냉난방 포함)을 붙여 둠
 _c = T["조건"]
