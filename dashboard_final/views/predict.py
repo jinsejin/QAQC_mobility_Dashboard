@@ -108,60 +108,61 @@ def render(season, tag):
             a_, b_ = stat[season]
             st.markdown(f"<hr class='thin'><div class='lgt'><b>출발 5분 평균 {a_:.1f} kW → 이후 {b_:.1f} kW (약 {a_ / b_:.1f}배)</b>"
                         f"<span class='lgs'> · 1분 구간 평균</span></div>", unsafe_allow_html=True)
-        with st.container(border=True, key="basisbox"):
-            # 영향 요인: 같은 계절 평균(base)에서 고른 조건이 소모율을 얼마나 바꾸나 (합 = 예측 소모율 - base)
-            cs = c[(c["계절"] == season) & (c["경사 단계"] == "평지") & (c["5분 이후 난방"] == "보통")]
-            D = cs.pivot(index="외기온 단계", columns="속도대", values="주행 소모율 일반(Wh/km)")
-            V = cs.groupby("속도대")["속도대 평균 속도(km/h)"].first()
-            P = {lv: c[(c["계절"] == season) & (c["5분 이후 난방"] == lv)]["5분 이후 난방 전력(kW)"].iloc[0] for lv in LEVELS}
-            Pbar, inv_bar = np.mean(list(P.values())), np.mean([1 / V[s_] for s_ in SPEEDS])
-            base = D.values.mean() + Pbar * 1000 * inv_bar
-            FAC = [("출발 기온", D.loc[temp].mean() - D.values.mean()),
-                   ("속도", (D.loc[temp, speed] - D.loc[temp].mean()) + Pbar * 1000 * (1 / V[speed] - inv_bar)),
-                   ("경사", r["주행 소모율 일반(Wh/km)"] - D.loc[temp, speed]),
-                   ("냉난방", (P[level] - Pbar) * 1000 / V[speed])]
-            pred_rate = base + sum(v for _, v in FAC)
-            # 비슷한 과거 구간 (출발 5분 이후 1분 구간, 30구간·5트립이 안 되면 조건을 넓힘)
-            sg = seg_all
-            base_q = (sg["계절"] == season) & (~sg["출발 후 5분 이내"].astype(str).str.lower().eq("true"))
-            lvf = LEVEL_FULL[season][level]
-            steps = [("기온·속도·경사·냉난방이 모두 같은", (sg["외기온 단계"] == temp) & (sg["속도대"] == speed) &
-                      (sg["경사 단계"] == slope) & (sg["냉난방 단계"] == lvf)),
-                     ("경사만 빼고 같은", (sg["외기온 단계"] == temp) & (sg["속도대"] == speed) & (sg["냉난방 단계"] == lvf)),
-                     ("속도·냉난방만 같은", (sg["속도대"] == speed) & (sg["냉난방 단계"] == lvf))]
-            for how, q in steps:
-                sim = sg[base_q & q]
-                if len(sim) >= 30 and sim["트립"].nunique() >= 5:
-                    break
-            n_s, n_t = len(sim), sim["트립"].nunique()
-            ok = n_s >= 30 and n_t >= 5
-            badge = ("<span class='badge' style='background:#e8f4ea;color:#2e7d32'>표본 충분</span>" if ok else
-                     "<span class='badge' style='background:#fbe9e7;color:#c0392b'>표본 적음 · 참고용</span>")
-            st.markdown(f"<div class='bt'><span>예측 근거{badge}</span><span class='btr'>출발 5분 제외 · 같은 계절 기준</span></div>",
-                        unsafe_allow_html=True)
-            if n_s:
-                real = sim["실제 에너지(Wh)"].sum() / sim["이동 거리(km)"].sum()
-                err = abs(pred_rate - real) / pred_rate * 100
-                word = "낮음" if real < pred_rate else "높음"
-                st.markdown(
-                    "<div class='ev'>"
-                    f"<div class='evn'>{real:.0f}<small> / {pred_rate:.0f}</small></div>"
-                    f"<div class='evt'>• 유사구간 실제 소모율 vs 예측 소모율 (Wh/km)<br>• {how} {n_s}구간 · {n_t}트립</div>"
-                    f"<div class='evn'>오차 {err:.0f}%</div>"
-                    f"<div class='evt'>• 예측 신뢰도 (입력 조건 기준)<br>• 과거 구간 실제가 예측보다 {word}</div></div>",
+    # 예측 근거: 필터와 구성비 박스 아래에 가로로 길게 (전체 폭)
+    with st.container(border=True, key="basisbox"):
+        # 영향 요인: 같은 계절 평균(base)에서 고른 조건이 소모율을 얼마나 바꾸나 (합 = 예측 소모율 - base)
+        cs = c[(c["계절"] == season) & (c["경사 단계"] == "평지") & (c["5분 이후 난방"] == "보통")]
+        D = cs.pivot(index="외기온 단계", columns="속도대", values="주행 소모율 일반(Wh/km)")
+        V = cs.groupby("속도대")["속도대 평균 속도(km/h)"].first()
+        P = {lv: c[(c["계절"] == season) & (c["5분 이후 난방"] == lv)]["5분 이후 난방 전력(kW)"].iloc[0] for lv in LEVELS}
+        Pbar, inv_bar = np.mean(list(P.values())), np.mean([1 / V[s_] for s_ in SPEEDS])
+        base = D.values.mean() + Pbar * 1000 * inv_bar
+        FAC = [("출발 기온", D.loc[temp].mean() - D.values.mean()),
+               ("속도", (D.loc[temp, speed] - D.loc[temp].mean()) + Pbar * 1000 * (1 / V[speed] - inv_bar)),
+               ("경사", r["주행 소모율 일반(Wh/km)"] - D.loc[temp, speed]),
+               ("냉난방", (P[level] - Pbar) * 1000 / V[speed])]
+        pred_rate = base + sum(v for _, v in FAC)
+        # 비슷한 과거 구간 (출발 5분 이후 1분 구간, 30구간·5트립이 안 되면 조건을 넓힘)
+        sg = seg_all
+        base_q = (sg["계절"] == season) & (~sg["출발 후 5분 이내"].astype(str).str.lower().eq("true"))
+        lvf = LEVEL_FULL[season][level]
+        steps = [("기온·속도·경사·냉난방이 모두 같은", (sg["외기온 단계"] == temp) & (sg["속도대"] == speed) &
+                  (sg["경사 단계"] == slope) & (sg["냉난방 단계"] == lvf)),
+                 ("경사만 빼고 같은", (sg["외기온 단계"] == temp) & (sg["속도대"] == speed) & (sg["냉난방 단계"] == lvf)),
+                 ("속도·냉난방만 같은", (sg["속도대"] == speed) & (sg["냉난방 단계"] == lvf))]
+        for how, q in steps:
+            sim = sg[base_q & q]
+            if len(sim) >= 30 and sim["트립"].nunique() >= 5:
+                break
+        n_s, n_t = len(sim), sim["트립"].nunique()
+        ok = n_s >= 30 and n_t >= 5
+        badge = ("<span class='badge' style='background:#e8f4ea;color:#2e7d32'>표본 충분</span>" if ok else
+                 "<span class='badge' style='background:#fbe9e7;color:#c0392b'>표본 적음 · 참고용</span>")
+        st.markdown(f"<div class='bt'><span>예측 근거{badge}</span><span class='btr'>출발 5분 제외 · 같은 계절 기준</span></div>",
                     unsafe_allow_html=True)
-            else:
-                st.markdown("<div class='sub'>비슷한 과거 구간이 없어 실측과 비교할 수 없어요.</div>", unsafe_allow_html=True)
-            lim = max(abs(v) for _, v in FAC) * 1.1 + 1
-            cells = ""
-            for n_, v in FAC:
-                w = min(abs(v) / lim * 50, 50)
-                pos = f"left:50%;width:{w:.1f}%" if v >= 0 else f"left:{50 - w:.1f}%;width:{w:.1f}%"
-                cells += (f"<div class='fc'><div class='fch'><span>{n_}</span><b>{v:+.0f}</b></div>"
-                          f"<div class='fk'><div class='fz'></div><div class='ff' style='{pos};background:{C_HIGH if v > 0 else C_FAC}'></div></div></div>")
-            st.markdown("<hr class='thin'>"
-                        f"<div class='lab2'>평균 대비 소모율 증감 요인 (Wh/km) · {season} 평균 {base:.0f} → 예측 {pred_rate:.0f}</div>"
-                        f"<div class='fg'>{cells}</div>", unsafe_allow_html=True)
-            st.markdown("<div class='foot'>실측·예측은 출발 5분 이후 1분 구간 기준(에너지 합 ÷ 거리 합). 오차 = |예측 − 실측| ÷ 예측. "
-                        "요인 막대의 합이 계절 평균과 예측 소모율의 차이예요 (요인끼리 겹치므로 '원인'이 아니라 '기여한 요인').</div>",
-                        unsafe_allow_html=True)
+        if n_s:
+            real = sim["실제 에너지(Wh)"].sum() / sim["이동 거리(km)"].sum()
+            err = abs(pred_rate - real) / pred_rate * 100
+            word = "낮음" if real < pred_rate else "높음"
+            st.markdown(
+                "<div class='ev'>"
+                f"<div class='evn'>{real:.0f}<small> / {pred_rate:.0f}</small></div>"
+                f"<div class='evt'>• 유사구간 실제 소모율 vs 예측 소모율 (Wh/km)<br>• {how} {n_s}구간 · {n_t}트립</div>"
+                f"<div class='evn'>오차 {err:.0f}%</div>"
+                f"<div class='evt'>• 예측 신뢰도 (입력 조건 기준)<br>• 과거 구간 실제가 예측보다 {word}</div></div>",
+                unsafe_allow_html=True)
+        else:
+            st.markdown("<div class='sub'>비슷한 과거 구간이 없어 실측과 비교할 수 없어요.</div>", unsafe_allow_html=True)
+        lim = max(abs(v) for _, v in FAC) * 1.1 + 1
+        cells = ""
+        for n_, v in FAC:
+            w = min(abs(v) / lim * 50, 50)
+            pos = f"left:50%;width:{w:.1f}%" if v >= 0 else f"left:{50 - w:.1f}%;width:{w:.1f}%"
+            cells += (f"<div class='fc'><div class='fch'><span>{n_}</span><b>{v:+.0f}</b></div>"
+                      f"<div class='fk'><div class='fz'></div><div class='ff' style='{pos};background:{C_HIGH if v > 0 else C_FAC}'></div></div></div>")
+        st.markdown("<hr class='thin'>"
+                    f"<div class='lab2'>평균 대비 소모율 증감 요인 (Wh/km) · {season} 평균 {base:.0f} → 예측 {pred_rate:.0f}</div>"
+                    f"<div class='fg'>{cells}</div>", unsafe_allow_html=True)
+        st.markdown("<div class='foot'>실측·예측은 출발 5분 이후 1분 구간 기준(에너지 합 ÷ 거리 합). 오차 = |예측 − 실측| ÷ 예측. "
+                    "요인 막대의 합이 계절 평균과 예측 소모율의 차이예요 (요인끼리 겹치므로 '원인'이 아니라 '기여한 요인').</div>",
+                    unsafe_allow_html=True)
