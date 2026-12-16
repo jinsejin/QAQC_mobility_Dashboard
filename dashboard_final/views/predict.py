@@ -157,11 +157,17 @@ def render(season, tag):
         cells = ""
         for n_, v in FAC:
             w = min(abs(v) / lim * 50, 50)
+            w = max(w, 1.2) if abs(v) >= 0.5 else 0      # 아주 작은 값도 보이게 최소 폭
+            cl = C_HIGH if v > 0 else C_FAC
             pos = f"left:50%;width:{w:.1f}%" if v >= 0 else f"left:{50 - w:.1f}%;width:{w:.1f}%"
-            cells += (f"<div class='fc'><div class='fch'><span>{n_}</span><b>{v:+.0f}</b></div>"
-                      f"<div class='fk'><div class='fz'></div><div class='ff' style='{pos};background:{C_HIGH if v > 0 else C_FAC}'></div></div></div>")
+            cells += (f"<div class='fc'><div class='fch'><span>{n_}</span>"
+                      f"<b style='color:{cl if abs(v) >= 0.5 else '#888'}'>{v:+.0f}<small> ({v / base * 100:+.0f}%)</small></b></div>"
+                      f"<div class='fk'><div class='ff' style='{pos};background:{cl}'></div><div class='fz'></div></div>"
+                      f"<div class='fax'><span>← 덜 씀</span><span>0</span><span>더 씀 →</span></div></div>")
         st.markdown("<hr class='thin'>"
-                    f"<div class='lab2'>평균 대비 소모율 증감 요인 (Wh/km) · {season} 평균 {base:.0f} → 예측 {pred_rate:.0f}</div>"
+                    f"<div class='bt' style='margin-bottom:4px'><span style='font-size:.92rem !important'>평균 대비 소모율 증감 요인 (Wh/km)</span>"
+                    f"<span class='btr'><span class='sq' style='background:{C_FAC}'></span>평균보다 덜 씀 &nbsp; "
+                    f"<span class='sq' style='background:{C_HIGH}'></span>평균보다 더 씀 &nbsp;·&nbsp; {season} 평균 {base:.0f} → 예측 {pred_rate:.0f}</span></div>"
                     f"<div class='fg'>{cells}</div>", unsafe_allow_html=True)
         st.markdown("<div class='foot'>실측·예측은 출발 5분 이후 1분 구간 기준(에너지 합 ÷ 거리 합). 오차 = |예측 − 실측| ÷ 예측. "
                     "요인 막대의 합이 계절 평균과 예측 소모율의 차이예요 (요인끼리 겹치므로 '원인'이 아니라 '기여한 요인').</div>",
