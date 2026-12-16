@@ -38,7 +38,7 @@ def render(season, tag):
                              format_func=lambda x: f"{x} ({lv_kw[x]:.2f} kW)" + (" · 기본값" if x == auto_lv else ""))
         dist = st.number_input("운행 거리 (km)", 1, 100, 30, 1, key="dist")
         soc = st.slider("출발 잔량 (%)", 0, 100, 80, key="soc")
-        st.markdown("<div class='foot'>출발 후 5분 냉난방은 자동 계산(과거 상위 90% 전력). 냉난방 기본값 = 이 기온에서 가장 흔했던 단계.</div>",
+        st.markdown("<div class='foot'>예측은 8단계 최종 모델(계절별 Ridge + 속도대×냉난방 + 출발 5분). 출발 후 5분은 모델이 따로 반영. 냉난방 기본값 = 이 기온에서 가장 흔했던 단계.</div>",
                     unsafe_allow_html=True)
     reserve = int(GREEN)   # 도착 때 남길 최소 SoC 20% 고정
     r = cond_row(season, temp, speed, slope, level)
@@ -74,7 +74,7 @@ def render(season, tag):
         with U.container(border=True, key="usebox"):
             box_title(st, "소모 에너지 구성비")
             parts = [("주행", drive_wh, C_DRIVE, ""),
-                     (f"출발 5분 {hv}", h5, C_HIGH, f"{m5:.0f}분 · {r['출발 5분 난방 전력 상위90%(kW)']:.1f} kW"),
+                     (f"출발 5분 {hv}", h5, C_HIGH, f"{m5:.0f}분 · {r['출발 5분 난방 전력 평균(kW)']:.1f} kW"),
                      ("5분 이후 냉난방", hl, C_AFTER, f"{m_after:.0f}분 · {r['5분 이후 난방 전력(kW)']:.1f} kW")]
             st.markdown(stack_bar([(w / tot * 100, f"{w / tot * 100:.0f}%", cl) for _, w, cl, _ in parts if w > 0], 30)
                         + "".join(f"<div class='lg'><span class='sq' style='background:{cl}'></span>{n_} <b>{w / tot * 100:.0f}%</b>"
@@ -111,16 +111,14 @@ def render(season, tag):
     # 예측 근거: 필터와 구성비 박스 아래에 가로로 길게 (전체 폭)
     with st.container(border=True, key="basisbox"):
         # 영향 요인: 같은 계절 평균(base)에서 고른 조건이 소모율을 얼마나 바꾸나 (합 = 예측 소모율 - base)
-        cs = c[(c["계절"] == season) & (c["경사 단계"] == "평지") & (c["5분 이후 난방"] == "보통")]
-        D = cs.pivot(index="외기온 단계", columns="속도대", values="주행 소모율 일반(Wh/km)")
-        V = cs.groupby("속도대")["속도대 평균 속도(km/h)"].first()
-        P = {lv: c[(c["계절"] == season) & (c["5분 이후 난방"] == lv)]["5분 이후 난방 전력(kW)"].iloc[0] for lv in LEVELS}
-        Pbar, inv_bar = np.mean(list(P.values())), np.mean([1 / V[s_] for s_ in SPEEDS])
-        base = D.values.mean() + Pbar * 1000 * inv_bar
-        FAC = [("출발 기온", D.loc[temp].mean() - D.values.mean()),
-               ("속도", (D.loc[temp, speed] - D.loc[temp].mean()) + Pbar * 1000 * (1 / V[speed] - inv_bar)),
-               ("경사", r["주행 소모율 일반(Wh/km)"] - D.loc[temp, speed]),
-               ("냉난방", (P[level] - Pbar) * 1000 / V[speed])]
+        # 8단계 예측 소모율(일반, 냉난방 포함)을 단계적으로 나눔: 계절 평균 → 기온 → 속도 → 냉난방 → 경사 (합 = 예측 − 평균)
+        R = c[(c["계절"] == season) & (c["경사 단계"] == "평지")].set_index(["외기온 단계", "속도대", "5분 이후 난방"])["예측 소모율(일반)"]
+        base = R.mean()
+        m_t = R.xs(temp, level=0).mean()
+        m_ts = R.xs((temp, speed), level=(0, 1)).mean()
+        flat = R.loc[(temp, speed, level)]
+        FAC = [("출발 기온", m_t - base), ("속도", m_ts - m_t),
+               ("경사", r["예측 소모율(일반)"] - flat), ("냉난방", flat - m_ts)]
         pred_rate = base + sum(v for _, v in FAC)
         # 비슷한 과거 구간 (출발 5분 이후 1분 구간, 30구간·5트립이 안 되면 조건을 넓힘)
         sg = seg_all
@@ -170,5 +168,5 @@ def render(season, tag):
                     f"<span class='sq' style='background:{C_HIGH}'></span>평균보다 더 씀 &nbsp;·&nbsp; {season} 평균 {base:.0f} → 예측 {pred_rate:.0f}</span></div>"
                     f"<div class='fg'>{cells}</div>", unsafe_allow_html=True)
         st.markdown("<div class='foot'>실측·예측은 출발 5분 이후 1분 구간 기준(에너지 합 ÷ 거리 합). 오차 = |예측 − 실측| ÷ 예측. "
-                    "요인 막대의 합이 계절 평균과 예측 소모율의 차이예요 (요인끼리 겹치므로 '원인'이 아니라 '기여한 요인').</div>",
+                    "예측은 8단계 최종 모델(냉난방 포함 소모율). 요인 막대의 합이 계절 평균(평지 조건 평균)과 예측 소모율의 차이예요 (요인끼리 겹치므로 '원인'이 아니라 '기여한 요인').</div>",
                     unsafe_allow_html=True)
