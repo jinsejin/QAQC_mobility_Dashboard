@@ -13,7 +13,7 @@ import itertools
 import pandas as pd
 import streamlit as st
 
-from common import HEAT, S, SPEED_LABEL, SPEED_WORD, T, TEMP_LABEL, md, pick, seg_all, short
+from common import HEAT, S, SPEED_LABEL, SPEED_WORD, T, TEMP_LABEL, flow_header, md, pick, seg_all, short
 
 N_HI, T_HI = 30, 5        # 높은 신뢰: 30구간·5트립
 N_MID, T_MID = 10, 3      # 보통 신뢰: 10구간·3트립
@@ -115,14 +115,13 @@ def render(season, tag):
     fill, n0, nlow, nall, chk, sp, mins, best = plan(season)
     mg = T["관리도"][T["관리도"]["계절"] == season]
     out = mg[mg["판정"] != "정상"].assign(_o=lambda d: d["판정"].map({"이상": 0, "주의": 1})).sort_values("_o")
-    st.markdown("<div class='sec'>다음 시험 계획</div>"
-                "<div class='step'>1~3페이지에서 본 결과를 근거로, 다음 시험에서 <b>어떤 조건을 채우고 무엇을 다시 확인할지</b> 정해요"
-                + (" · 여름은 모델이 기준선보다 6%만 나아서 참고용" if season == "여름" else "") + "</div>", unsafe_allow_html=True)
+    flow_header(3, "1~3페이지에서 본 결과를 근거로, 다음 시험에서 어떤 조건을 채우고 무엇을 다시 확인할지 정해요"
+                + (" · 여름은 모델이 기준선보다 6%만 나아서 참고용" if season == "여름" else ""))
     k = st.columns(4)
     for col, (lab, v, sub) in zip(k, [("자료가 부족한 조건", len(fill), "두 조건 조합 기준"),
                                        ("예측이 잘 안 맞는 조건", len(chk), f"예측과 실제 차이 {BIAS_LIM:.0f}% 초과"),
                                        ("냉난방 몫이 큰 조건", len(sp), f"냉난방 몫 {SHARE_LIM:.0f}% 이상"),
-                                       ("벗어난 트립 (3페이지)", len(out), "관리도 주의·이상")]):
+                                       ("예측 벗어난 시험 (3페이지)", len(out), "관리도 주의·이상")]):
         col.markdown(f"<div class='kpi' style='height:104px'><div class='lab'>{lab}</div><div class='big'>{v}<span class='unit'>개</span></div>"
                      f"<div class='sub'>{sub}</div></div>", unsafe_allow_html=True)
     st.markdown("<div style='height:10px'></div>", unsafe_allow_html=True)
@@ -169,7 +168,7 @@ def render(season, tag):
                        f"가장 큰 칸은 {best['조건']}({best['share']:.1f}%)이에요.</div>")
                     + f"<div class='foot'>출발 후 분별 냉난방 몫: {first} → 출발 직후일수록 냉난방 몫이 큼</div>", unsafe_allow_html=True)
     with D.container(border=True, key="tp4"):
-        _head(st, "④", "3페이지에서 벗어난 트립", "다시 달려 볼 트립", "#7a4fa0",
+        _head(st, "④", "예측 벗어난 시험 (3페이지)", "다시 달려 볼 트립", "#7a4fa0",
               "3페이지 관리도. 트립마다 (실제 − 예측) ÷ 예측(%)을 찍고, 평소 차이의 ±2σ 밖은 주의, ±3σ 밖은 이상",
               "판정이 주의·이상인 트립. 환경으로 설명되지 않는 차이라 원인을 따로 확인해야 함",
               "같은 경로·조건으로 다시 달려 차이가 재현되는지 확인. 재현되면 차량·설정 점검, 안 되면 그 트립의 일시적 요인")

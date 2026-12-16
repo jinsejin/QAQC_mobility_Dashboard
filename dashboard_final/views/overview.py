@@ -8,14 +8,13 @@ from common import (
     HEAT, LEVELS, N_TRIPS, PERF_BASE, PERF_MODEL, SPEEDS,
     SPEED_WORD, T, TEMPS, TEMP_LABEL, WH, bar_rows,
     box_title, go_trip, kpi, md, pick, seg_all,
-    short,
+    short, flow_header, handoff,
 )
 
 
 def render(season, tag):
     """season = "겨울"/"여름", tag = 여름이면 " (참고)"."""
-    st.markdown("<div class='sec'>전체 데이터 한눈에 보기</div>"
-                "<div class='step'>실제 주행 기록과 모델 검증 결과 → 조건을 골라 2 에너지 소비 예측으로</div>", unsafe_allow_html=True)
+    flow_header(0, "지난 시험의 실제 소모율과 예측 오차를 보고, 소비를 크게 바꾼 조건을 찾아요")
     seg = seg_all.copy()
     seg["시간h"] = np.where(seg["평균 속도(km/h)"] > 0.5, seg["이동 거리(km)"] / seg["평균 속도(km/h)"], 1 / 60)
     seg["냉난방Wh"] = seg["냉난방 전력(kW)"] * 1000 * seg["시간h"]
@@ -161,3 +160,5 @@ def render(season, tag):
     st.markdown(f"<div class='foot' style='margin-top:14px'>소모율(Wh/km) = 배터리 전압 × 전류로 구한 순소비 에너지 ÷ 이동 거리 (회생으로 되찾은 에너지를 뺀 순소비, 1분 구간을 합산). "
                 f"SoC 1%p = {WH:.0f} Wh. 사용 데이터: {seg_all['트립'].nunique()}트립 (겨울 {N_TRIPS['겨울']} · 여름 {N_TRIPS['여름']}), "
                 f"1분 구간 {len(seg_all):,}개. 예측 오차는 트립 하나씩 빼고 검증한 값이에요.</div>", unsafe_allow_html=True)
+    handoff(0, ["소비를 크게 바꾼 조건(냉난방 단계·속도·출발 후 5분) → 4페이지 ③ 냉난방 설정을 나눠 시험할 조건",
+                "구간·트립 수가 적은 조건 → 4페이지 ① 자료가 부족한 조건"])

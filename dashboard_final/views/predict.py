@@ -8,7 +8,7 @@ from common import (
     GREEN, LEVELS, LEVEL_FULL, RED, SLOPES, SPEEDS,
     SPEED_LABEL, SPEED_WORD, T, TEMPS, TEMP_LABEL, WH,
     box_title, cond_row, energy, kpi, layout, max_distance,
-    seg_all, signal,
+    seg_all, signal, flow_header, handoff,
 )
 
 C_DRIVE, C_AFTER, C_FAC = "#8a8d99", "#e88b87", "#4a7fd0"   # 주행 회색 · 5분 이후 연빨강 · 요인 막대 파랑
@@ -23,9 +23,7 @@ def stack_bar(parts, h):
 
 def render(season, tag):
     """season = "겨울"/"여름", tag = 여름이면 " (참고)"."""
-    st.markdown("<div class='sec'>이 조건으로 시험하면 얼마나 쓰나</div>"
-                "<div class='step'>① 이 조건이면 얼마나 쓰나 → ② 그 숫자를 믿어도 되나 · 4페이지 추천 조건의 '예측 보기'를 누르면 그 조건이 들어가요</div>",
-                unsafe_allow_html=True)
+    flow_header(1, "시험 전에 소비를 미리 가늠하고, 예측 근거(비슷한 과거 구간 수·오차)로 그 숫자를 믿을 수 있는지 봐요. 4페이지 추천 조건의 '예측 보기'를 누르면 그 조건이 여기 들어가요")
     c = T["조건"]
     F_, M_ = st.columns([1, 3], gap="medium")
     with F_.container(border=True, key="filterbox"):
@@ -171,3 +169,5 @@ def render(season, tag):
         st.markdown("<div class='foot'>실측·예측은 출발 5분 이후 1분 구간 기준(에너지 합 ÷ 거리 합). 오차 = |예측 − 실측| ÷ 예측. "
                     "예측은 8단계 최종 모델(냉난방 포함 소모율). 요인 막대의 합이 계절 평균(평지 조건 평균)과 예측 소모율의 차이예요 (요인끼리 겹치므로 '원인'이 아니라 '기여한 요인').</div>",
                     unsafe_allow_html=True)
+    handoff(1, ["예측 근거가 '표본 적음'이거나 비슷한 과거 구간과 오차가 큰 조건 → 4페이지 ① 자료가 부족한 조건 · ② 예측이 잘 안 맞는 조건",
+                "소모 에너지 중 출발 5분 냉난방 몫 → 4페이지 ③ 출발 직후를 1분 단위로 나눠 시험"])

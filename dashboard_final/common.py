@@ -154,13 +154,14 @@ SPEED_WORD = {"30 미만": "정체", "30~60": "중속", "60 이상": "고속"}
 
 
 S = st.session_state
-NAV = ["1 전체 데이터", "2 에너지 소비 예측", "3 이탈 모니터링", "4 다음 시험 계획"]
+NAV = ["1 지난 시험 결과", "2 조건별 소비 예측", "3 예측 벗어난 시험", "4 다음 시험 추천"]
 ICON = [":material/analytics:", ":material/bolt:", ":material/monitor_heart:", ":material/checklist:"]
 seg_all = T["구간"]
 
 
 def init_state():   # 세션마다 처음 한 번: 첫 페이지·계절 기본값 (app.py가 매번 호출)
-    S.setdefault("pg", NAV[0])
+    if S.get("pg") not in NAV:   # 페이지 이름이 바뀌어도 옛 세션이 오류 나지 않게
+        S["pg"] = NAV[0]
     S.setdefault("season", "겨울")
 
 
@@ -176,3 +177,27 @@ def pick(season_, t_, sp_, sl_, lv_):   # 1페이지 순위에서 고른 조합 
 def go_trip(season_, trip_):   # 1페이지 이탈 알림에서 고른 트립 → 3페이지에서 그 트립 1분 흐름
     S[f"trip_{season_}"] = trip_
     S["pg"] = NAV[2]
+
+
+# ---- 시험 설계 흐름: 1~3페이지에서 본 것 → 4페이지 다음 시험 추천 ----
+FLOW = [("지난 시험 결과", "어떤 조건이 소비를 크게 바꿨나"),
+        ("조건별 소비 예측", "이 조건으로 시험하면 얼마나 쓰나, 믿을 수 있나"),
+        ("예측 벗어난 시험", "예측과 다르게 나온 시험은 어느 것인가"),
+        ("다음 시험 추천", "그래서 다음에 무엇을 시험할까")]
+
+
+def flow_header(i, step=""):
+    """페이지 맨 위: 4단계 흐름 막대 + 이 페이지의 질문 (i = 0~3)"""
+    cells = "".join(f"<div class='fl{' on' if k == i else ''}{' last' if k == 3 else ''}'><b>{k + 1}</b> {n}</div>"
+                    for k, (n, _) in enumerate(FLOW))
+    st.markdown(f"<div class='flow'>{cells}</div><div class='sec'>{FLOW[i][1]}?</div>"
+                + (f"<div class='step'>{md(step)}</div>" if step else ""), unsafe_allow_html=True)
+
+
+def handoff(i, items):
+    """페이지 맨 아래: 이 페이지에서 4페이지(다음 시험 추천)로 넘어가는 것"""
+    with st.container(key=f"handoff_{i}"):
+        L, R = st.columns([5, 1.2], vertical_alignment="center")
+        L.markdown("<div class='hof'><b>→ 4 다음 시험 추천으로 넘어가는 것</b>"
+                   + "".join(f"<div>· {md(t)}</div>" for t in items) + "</div>", unsafe_allow_html=True)
+        R.button("다음 시험 추천 보기", key=f"hof_btn_{i}", on_click=go_page, args=(NAV[3],), icon=":material/arrow_forward:", type="primary")

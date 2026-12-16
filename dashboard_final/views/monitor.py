@@ -7,7 +7,7 @@ import streamlit as st
 from common import (
     C_BASE, C_BG, C_GREY, C_HIGH, C_LINE, C_LOW, C_HVAC, C_WARN,
     AXIS, S, SPEED_LABEL, SPEED_WORD, T, TEMP_LABEL,
-    box_title, layout, md, seg_all, short,
+    box_title, layout, md, seg_all, short, flow_header, handoff,
 )
 
 
@@ -24,9 +24,8 @@ def handle_click():
 
 def render(season, tag):
     """season = "겨울"/"여름", tag = 여름이면 " (참고)"."""
-    st.markdown("<div class='sec'>정상 범위를 벗어난 트립과 구간</div>"
-                "<div class='step'>③ 예측이 틀리는 곳은 어디인가 · 소비가 높았던 구간은 어디인가. 고장 기록이 없어 '이상'이라 단정하지 않아요"
-                + (" · 여름은 모델이 기준선보다 6%만 나아서 참고용" if season == "여름" else "") + "</div>", unsafe_allow_html=True)
+    flow_header(2, "지난 시험마다 실제와 예측을 비교해, 환경으로 설명되지 않는 시험과 그 1분 구간을 찾아요. 고장 기록이 없어 '이상'이라 단정하지 않아요"
+                + (" · 여름은 모델이 기준선보다 6%만 나아서 참고용" if season == "여름" else ""))
     mg = T["관리도"][T["관리도"]["계절"] == season].reset_index(drop=True)
     seg = seg_all[seg_all["계절"] == season]
     hi_e = seg[seg["에너지 판정"] == "많이 씀"]
@@ -169,3 +168,5 @@ def render(season, tag):
                     + html, unsafe_allow_html=True)
         st.markdown("<div class='foot'>빨강 = 계절 평균과 40% 넘게(외기온은 3°C 넘게) 다름.<br>원인이라고 단정하지 않고 함께 볼 조건이에요.</div>",
                     unsafe_allow_html=True)
+    handoff(2, [f"주의·이탈 트립 {len(out)}개 ({o_txt}) → 4페이지 ④ 같은 조건으로 다시 달려 볼 시험",
+                "예측보다 많이 쓴 1분 구간이 몰린 조건 → 4페이지 ② 예측이 잘 안 맞는 조건과 함께 확인"])

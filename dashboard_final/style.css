@@ -127,3 +127,11 @@ hr.thin{border:none;border-top:1px solid #eceef2;margin:10px 0}
 [data-testid="stLayoutWrapper"]:has(> .st-key-tp1),[data-testid="stLayoutWrapper"]:has(> .st-key-tp2),
 [data-testid="stLayoutWrapper"]:has(> .st-key-tp3),[data-testid="stLayoutWrapper"]:has(> .st-key-tp4){flex:1 1 auto}
 .st-key-tp1,.st-key-tp2,.st-key-tp3,.st-key-tp4{height:100%}
+/* 시험 설계 흐름 막대(페이지 맨 위)와 4페이지로 넘기는 상자(페이지 맨 아래) */
+.flow{display:flex;gap:6px;margin:0 0 10px}
+.fl{flex:1;background:#e8eaee;color:#666;font-size:.84rem;padding:7px 12px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl b{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:#fff;color:#666;margin-right:6px;font-size:.78rem}
+.fl.on{background:#1f2430;color:#fff;font-weight:700}.fl.on b{color:#1f2430}
+.fl.last:not(.on){background:#fbe9e7;color:#b03a2e}
+[class*="st-key-handoff_"]{background:#fbf4e6;border:1px solid #f0dfba;border-radius:12px;padding:12px 18px;margin-top:16px}
+.hof{font-size:.86rem;color:#5a4a1a;line-height:1.7}.hof b{font-size:.95rem;color:#1f2430}
