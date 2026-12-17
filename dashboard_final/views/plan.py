@@ -141,7 +141,7 @@ def render(season, tag):
     fill, n0, nlow, nall, chk, sp, mins, best = plan(season)
     mg = T["관리도"][T["관리도"]["계절"] == season]
     out = mg[mg["판정"] != "정상"].assign(_o=lambda d: d["판정"].map({"이상": 0, "주의": 1})).sort_values("_o")
-    flow_header(3, "① 소비 큰 조건·난방 몫 ② 시험 전 예측과 신뢰도 ③ 걸러낸 시험을 모아, 다음 시험에서 달릴 조건과 확인할 것을 정해요"
+    flow_header(3, "① 소비 큰 조건·냉난방 몫 ② 시험 전 예측과 신뢰도 ③ 걸러낸 시험을 모아, 다음 시험에서 달릴 조건과 확인할 항목을 정한다"
                 + (" · 여름은 모델이 기준선보다 6%만 나아서 참고용" if season == "여름" else ""))
     rows = _rows(season, fill, chk, sp, out)
 
@@ -176,7 +176,7 @@ def render(season, tag):
                 if r["key"] is not None:
                     c[5].markdown(f"<div class='td s'>{r['now']}</div>", unsafe_allow_html=True)
                     c[5].button("예측 보기", key=f"tpk_{season}_{i}", on_click=_pick, args=(season, r["key"]),
-                                help="이 조건을 2페이지 예측 칸에 넣고 이동해요")
+                                help="이 조건을 2페이지 예측 칸에 넣고 이동")
                 else:
                     c[5].markdown(f"<div class='td s'>{r['now']}</div>", unsafe_allow_html=True)
 
@@ -190,5 +190,5 @@ def render(season, tag):
             ("환경 외 요인 확인", "3페이지에서 기온·속도·경사를 반영한 예측과 실제 차이가 평소의 ±2σ(주의)·±3σ(이탈) 밖인 시험. 원인을 단정하지 않고 기록 대조·재시험으로 확인할 대상")]
     st.markdown("<div class='crit'><b>추천 기준</b>" + "".join(
         f"<div><span class='tg' style='color:{TYPES[t_][1]};background:{TYPES[t_][2]}'>{n_}</span> {md(d_)}</div>"
-        for t_, (n_, d_) in zip(TYPES, crit)) + f"<div class='foot'>고장 기록이 없어 '이상'이라 단정하지 않고 '다시 확인할 대상'으로 봐요.{tag}</div></div>",
+        for t_, (n_, d_) in zip(TYPES, crit)) + f"<div class='foot'>고장 기록이 없어 '이상'이라 단정하지 않고 '다시 확인할 대상'으로 봄.{tag}</div></div>",
                 unsafe_allow_html=True)

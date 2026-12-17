@@ -24,7 +24,7 @@ def handle_click():
 
 def render(season, tag):
     """season = "겨울"/"여름", tag = 여름이면 " (참고)"."""
-    flow_header(2, "트립마다 기온·속도·경사가 달라서, 소모율이 높아도 환경 때문인지 다른 요인(차량 상태·시험 설정·기록 오류) 때문인지 바로 알 수 없어요. 환경을 반영한 예측과 실제를 비교해, 예측 범위를 벗어난 시험만 먼저 골라요. 원인은 단정하지 않고 기록 대조·재시험으로 확인할 대상으로 봐요"
+    flow_header(2, "트립마다 기온·속도·경사가 달라, 소모율이 높아도 환경 때문인지 다른 요인(차량 상태·시험 설정·기록 오류) 때문인지 바로 알 수 없다. 환경을 반영한 예측과 실제를 비교해 예측 범위를 벗어난 시험을 먼저 골라낸다. 원인은 단정하지 않고 기록 대조·재시험으로 확인할 대상으로 본다"
                 + (" · 여름은 모델이 기준선보다 6%만 나아서 참고용" if season == "여름" else ""))
     mg = T["관리도"][T["관리도"]["계절"] == season].reset_index(drop=True)
     seg = seg_all[seg_all["계절"] == season]
@@ -84,7 +84,7 @@ def render(season, tag):
         f.update_xaxes(showgrid=False, showticklabels=False, categoryorder="array", categoryarray=x)
         st.plotly_chart(f, width="stretch", on_select="rerun", selection_mode="points", key=f"cc_{season}", config={"displayModeBar": False})
         st.markdown(f"<div class='foot'>위쪽 = 예측보다 많이 씀, 아래쪽 = 적게 씀(기록 확인 대상) · 트립 이름 순(날짜 순) · "
-                    f"추세 = 트립 10개마다 {b1 * 10:+.1f}%p · 점을 누르면 아래 1분 흐름이 그 트립으로 바뀌어요</div>",
+                    f"추세 = 트립 10개마다 {b1 * 10:+.1f}%p · 점을 누르면 아래 1분 흐름이 그 트립으로 바뀜</div>",
                     unsafe_allow_html=True)
 
     st.write("")
@@ -140,7 +140,7 @@ def render(season, tag):
             st.markdown(f"<div class='foot'>{len(ts)}구간 · 두 그래프의 가로축(분)은 같음 · 음수 = 회생제동 충전이 더 많았던 1분 · {FLOOR} 아래·{CAP} 위는 잘라 표시"
                         "(마우스를 올리면 실제 값)</div>", unsafe_allow_html=True)
         else:
-            st.caption("이 트립은 1분 구간 자료가 없어요.")
+            st.caption("이 트립은 1분 구간 자료 없음.")
 
     with R_.container(border=True, key="tripbox"):
         jd = tr["판정"].replace("이상", "이탈")
@@ -166,7 +166,7 @@ def render(season, tag):
                  f"<tr><td>SoC 빨리 줄어든 1분 구간</td><td>{n_fast}개</td><td>-</td></tr></table>")
         st.markdown(f"<div class='sub' style='margin-bottom:8px'>계절 평균과 크게 다른 조건: {md(', '.join(diff)) if diff else '없음'}</div>"
                     + html, unsafe_allow_html=True)
-        st.markdown("<div class='foot'>빨강 = 계절 평균과 40% 넘게(외기온은 3°C 넘게) 다름.<br>원인이라고 단정하지 않고 함께 볼 조건이에요.</div>",
+        st.markdown("<div class='foot'>빨강 = 계절 평균과 40% 넘게(외기온은 3°C 넘게) 다름.<br>원인으로 단정하지 않고 함께 볼 조건.</div>",
                     unsafe_allow_html=True)
     handoff(2, [f"예측 범위를 벗어난 시험 {len(out)}개 ({o_txt}) → 기록(설정·차량 상태·센서)을 먼저 대조하고, 같은 조건으로 **재시험**. 기록 오류로 확인되면 다음 시험 계획의 근거에서 **제외** (4페이지 '환경 외 요인 확인')",
                 "예측보다 많이 쓴 1분 구간이 몰린 조건 → 예측이 잘 안 맞는 조건과 함께 다시 확인 (4페이지 '예측 다시 확인')"])

@@ -47,7 +47,7 @@ if page == NAV[2]:
 # ---- 머리글: 제목 + 계절 선택(모든 페이지 공통) ----
 nl, nr = st.columns([3, 1], vertical_alignment="center")
 nl.markdown("<h1 class='ttl'>BMW i3 다음 시험 설계 대시보드</h1>", unsafe_allow_html=True)
-nl.markdown(f"<div class='subttl'>지난 실주행 시험을 보고 다음에 어떤 조건을 시험할지 정해요 | TUM 실주행 기록 · 학습 {seg_all['트립'].nunique()}트립, 1분 구간 {len(seg_all):,}개 "
+nl.markdown(f"<div class='subttl'>지난 실주행 시험을 보고 다음 시험 조건을 정하는 대시보드 | TUM 실주행 기록 · 학습 {seg_all['트립'].nunique()}트립, 1분 구간 {len(seg_all):,}개 "
             f"(겨울 {N_TRIPS['겨울']}트립 · 여름 {N_TRIPS['여름']}트립)</div>", unsafe_allow_html=True)
 with nr.container(key="seasonbox"):
     season = st.segmented_control("계절", ["겨울", "여름"], required=True, key="season", label_visibility="collapsed")

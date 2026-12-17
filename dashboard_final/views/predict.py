@@ -23,7 +23,7 @@ def stack_bar(parts, h):
 
 def render(season, tag):
     """season = "겨울"/"여름", tag = 여름이면 " (참고)"."""
-    flow_header(1, "소비는 기온·속도·경사에 따라 크게 달라서 한 조건의 결과를 다른 조건에 그대로 쓸 수 없어요. 모든 조건을 직접 달릴 수는 없으니, 시험 전에 소비를 미리 가늠하고 믿을 만한 예측인지 봐서 직접 시험할 조건을 골라요. 4페이지 '예측 보기'를 누르면 그 조건이 여기 들어가요")
+    flow_header(1, "소비는 기온·속도·경사에 따라 크게 달라 한 조건의 결과를 다른 조건에 그대로 쓸 수 없다. 모든 조건을 직접 시험할 수 없으므로, 시험 전에 소비를 예측하고 예측 신뢰도를 확인해 직접 시험할 조건을 고른다. 4페이지 '예측 보기'를 누르면 해당 조건이 입력됨")
     c = T["조건"]
     F_, M_ = st.columns([1, 3], gap="medium")
     with F_.container(border=True, key="filterbox"):
@@ -49,11 +49,11 @@ def render(season, tag):
     hv_share = (h5 + hl) / tot * 100
     # 예측 신뢰도 = 이 조건의 학습 자료 수 (문서 3 기준: 높음 30구간·5트립, 보통 10구간·3트립)
     if n_seg >= 30 and n_trip >= 5:
-        rel, rel_c, rel_bg, rel_msg = "신뢰 높음", "#2e7d32", "#e8f4ea", "자료가 충분해 이 예측을 시험 계획의 기준으로 써도 돼요"
+        rel, rel_c, rel_bg, rel_msg = "신뢰 높음", "#2e7d32", "#e8f4ea", "자료가 충분함 → 시험 계획의 기준으로 사용 가능"
     elif n_seg >= 10 and n_trip >= 3:
-        rel, rel_c, rel_bg, rel_msg = "신뢰 보통", "#b07d00", "#fdf4dc", "예측은 참고로 쓰고, 4페이지에서 이 조건이 '다시 시험할 조건'인지 확인하세요"
+        rel, rel_c, rel_bg, rel_msg = "신뢰 보통", "#b07d00", "#fdf4dc", "참고용 → 4페이지에서 재시험 대상인지 확인"
     else:
-        rel, rel_c, rel_bg, rel_msg = "신뢰 낮음", "#c0392b", "#fbe9e7", "지난 시험 자료가 적어요 → 다음 시험에서 직접 확인할 조건 후보 (4페이지 ①)"
+        rel, rel_c, rel_bg, rel_msg = "신뢰 낮음", "#c0392b", "#fbe9e7", "지난 시험 자료 부족 → 다음 시험에서 직접 확인할 후보 (4페이지 '자료 채우기')"
     with M_:
         st.markdown(f"<div class='banner' style='background:{rel_bg};color:{rel_c}'><b>{rel}</b>"
                     f"이 조건의 지난 시험 자료 {n_seg}구간·{n_trip}트립 · {rel_msg}{tag}</div>", unsafe_allow_html=True)
@@ -148,7 +148,7 @@ def render(season, tag):
                 f"<div class='evt'>• 예측 신뢰도 (입력 조건 기준)<br>• 과거 구간 실제가 예측보다 {word}</div></div>",
                 unsafe_allow_html=True)
         else:
-            st.markdown("<div class='sub'>비슷한 과거 구간이 없어 실측과 비교할 수 없어요.</div>", unsafe_allow_html=True)
+            st.markdown("<div class='sub'>비슷한 과거 구간이 없어 실측과 비교 불가.</div>", unsafe_allow_html=True)
         lim = max(abs(v) for _, v in FAC) * 1.1 + 1
         cells = ""
         for n_, v in FAC:
@@ -166,7 +166,7 @@ def render(season, tag):
                     f"<span class='sq' style='background:{C_HIGH}'></span>평균보다 더 씀 &nbsp;·&nbsp; {season} 평균 {base:.0f} → 예측 {pred_rate:.0f}</span></div>"
                     f"<div class='fg'>{cells}</div>", unsafe_allow_html=True)
         st.markdown("<div class='foot'>실측·예측은 출발 5분 이후 1분 구간 기준(에너지 합 ÷ 거리 합). 오차 = |예측 − 실측| ÷ 예측. "
-                    "예측은 8단계 최종 모델(냉난방 포함 소모율). 요인 막대의 합이 계절 평균(평지 조건 평균)과 예측 소모율의 차이예요 (요인끼리 겹치므로 '원인'이 아니라 '기여한 요인').</div>",
+                    "예측은 8단계 최종 모델(냉난방 포함 소모율). 요인 막대의 합이 계절 평균(평지 조건 평균)과 예측 소모율의 차이 (요인끼리 겹치므로 '원인'이 아니라 '기여한 요인').</div>",
                     unsafe_allow_html=True)
     handoff(1, ["예측 신뢰도가 낮은 조건 → 예측만 믿지 말고 **직접 달려서 자료 채우기** (4페이지 '자료 채우기')",
                 "비슷한 과거 구간의 실제와 예측이 20% 넘게 다른 조건 → **같은 조건으로 다시 달려 예측 확인** (4페이지 '예측 다시 확인')",
