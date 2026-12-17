@@ -1,4 +1,4 @@
-# 2 요인 상세: 요인 하나를 고르면 단계별 실측·조건을 맞춘 평균, 다른 요인과의 교차표, 1분 분포, 상호작용
+# 2 요인 분석 · 에너지 예측 (요인 분석 탭): 요인 하나를 고르면 단계별 실측·조건을 맞춘 평균, 다른 요인과의 교차표, 1분 분포, 상호작용
 import streamlit as st
 
 import analysis as A
@@ -20,21 +20,18 @@ def render(season, tag):
     S.setdefault("factor", A.FACTORS[0])
     if S["factor"] not in A.FACTORS:
         S["factor"] = A.FACTORS[0]
-    st.markdown(f"<div class='pgh'><span class='pgt'>요인 상세: 단계별로 확인한 결과</span>"
-                f"<span class='pgr'>{season} · 요인 하나를 고르면 모든 단계를 비교</span></div>", unsafe_allow_html=True)
-    S.setdefault("sim", False)
-    L_, R_ = st.columns([5, 1.4], vertical_alignment="center")
-    with L_:
-        f = st.segmented_control("요인", A.FACTORS, key="factor", required=True, label_visibility="collapsed",
-                                 on_change=lambda: S.update(sim=False))
-    with R_:
-        if st.button("직접 설정 · 에너지 예측", key="simbtn", type="primary" if S["sim"] else "secondary", width="stretch"):
-            S["sim"] = not S["sim"]
-            st.rerun()
-    if S["sim"]:
+    MODES = ["요인 분석", "에너지 예측"]
+    S.setdefault("p2mode", MODES[0])
+    st.markdown(f"<div class='pgh'><span class='pgt'>요인 분석 · 에너지 예측</span>"
+                f"<span class='pgr'>{season} · 요인 분석 = 지난 시험에서 요인별 영향 확인 · 에너지 예측 = 조건을 넣어 필요 에너지 계산</span></div>",
+                unsafe_allow_html=True)
+    mode = st.segmented_control("보기", MODES, key="p2mode", required=True, label_visibility="collapsed",
+                                format_func=lambda m: {"요인 분석": "요인 분석 · 단계별 결과", "에너지 예측": "에너지 예측 · 조건 직접 설정"}[m])
+    if mode == "에너지 예측":
         from views import simulate
         simulate.render(season, tag)
         return
+    f = st.segmented_control("요인", A.FACTORS, key="factor", required=True, label_visibility="collapsed")
     t = lv[lv["요인"] == f].reset_index(drop=True)
     rk = A.ranking(season).set_index("요인").loc[f]
     inter = A.interactions(season)

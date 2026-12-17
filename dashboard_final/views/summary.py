@@ -11,6 +11,7 @@ GREY, LIGHT = "#8a8f99", "#e88a8a"
 def go_factor(f):
     S["factor"] = f
     S["pg"] = NAV[1]
+    S["p2mode"] = "요인 분석"
 
 
 def render(season, tag):

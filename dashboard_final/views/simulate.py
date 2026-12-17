@@ -1,4 +1,4 @@
-# 2 요인 상세 > 직접 설정 · 에너지 예측: 조건을 넣으면 필요 에너지·도착 SoC·갈 수 있는 거리를 계산
+# 2 요인 분석 · 에너지 예측 (에너지 예측 탭): 조건을 넣으면 필요 에너지·도착 SoC·갈 수 있는 거리를 계산
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as st

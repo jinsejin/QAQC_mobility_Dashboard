@@ -1,6 +1,6 @@
 # BMW i3 에너지 소비 대시보드 (최종) — Streamlit 실행 파일
 # 구조: common.py(설정·데이터·계산·도우미) + style.css(화면 모양) + views/(페이지 3개)
-#   views/summary.py 1 전체 요약 · views/factors.py 2 요인 상세 · views/gaps.py 3 부족한 점 · views/design.py 4 추가 실험 설계 (계산은 analysis.py)
+#   views/summary.py 1 전체 요약 · views/factors.py 2 요인 분석 · 에너지 예측 (+ views/simulate.py) · views/gaps.py 3 부족한 점 · views/design.py 4 추가 실험 설계 (계산은 analysis.py)
 # 데이터: data/대시보드용/ CSV 10개만 읽음 (재학습·수정 없음). 모델 = 안전 방식("안전빵 모델"), SoC 1%p = 228 Wh
 # 실행: .venv\Scripts\streamlit.exe run dashboard_final\app.py --server.port 8614 --theme.base light
 import sys

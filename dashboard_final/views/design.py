@@ -11,6 +11,8 @@ def go(p, f=None, g=None):
         S["gtab"] = g
     if f:
         S["factor"] = f
+    if p == NAV[1]:
+        S["p2mode"] = "요인 분석"
     S["pg"] = p
 
 
@@ -59,7 +61,7 @@ def render(season, tag):
 
     c = st.columns(3)
     with c[0].container(border=True, key="dc1"):
-        st.markdown(f"<div class='dch'><b>확인된 조건 (2번 요인 상세)</b></div><div class='dcs'>{season} · 다른 조건 고정 시 효과 (Wh/km), 교차검증 5묶음 방향 일치</div>"
+        st.markdown(f"<div class='dch'><b>확인된 조건 (2번 요인 분석)</b></div><div class='dcs'>{season} · 다른 조건 고정 시 효과 (Wh/km), 교차검증 5묶음 방향 일치</div>"
                     + "".join(f"<div class='dcr'><span>{nice(season, k)}</span><b style='color:{C_HIGH if v > 0 else '#2f5a9e'}'>{v:+.0f}</b></div>" for k, v in conf[:7])
                     + (f"<div class='foot'>방향이 불확실한 조건: {', '.join(unsure)}</div>" if unsure else ""), unsafe_allow_html=True)
         st.button("2번 보기 ›", key="d_go2", on_click=go, args=(NAV[1],), type="tertiary")
