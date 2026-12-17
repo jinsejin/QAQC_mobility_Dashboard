@@ -141,7 +141,7 @@ def render(season, tag):
     fill, n0, nlow, nall, chk, sp, mins, best = plan(season)
     mg = T["관리도"][T["관리도"]["계절"] == season]
     out = mg[mg["판정"] != "정상"].assign(_o=lambda d: d["판정"].map({"이상": 0, "주의": 1})).sort_values("_o")
-    flow_header(3, "① 소비 큰 조건·냉난방 몫 ② 시험 전 예측과 신뢰도 ③ 걸러낸 시험을 모아, 다음 시험에서 달릴 조건과 확인할 항목을 정한다"
+    flow_header(3, "① 지난 시험 결과 ② 시험 전 예측과 신뢰도 ③ 걸러낸 시험을 모아, 다음 시험에서 달릴 조건과 확인할 항목을 정한다"
                 + (" · 여름은 모델이 기준선보다 6%만 나아서 참고용" if season == "여름" else ""))
     rows = _rows(season, fill, chk, sp, out)
 
