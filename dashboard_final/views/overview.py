@@ -53,7 +53,7 @@ def render(season, tag):
 
     # ---- 한 줄 결론 ----
     short_n = lambda n_: n_.split(" (")[0]
-    top_txt = " · ".join(f"<b>{short_n(n_)}</b> {r_:.0f}" for n_, r_, *_ in big3)
+    top_txt = " · ".join(f"<b>{short_n(n_)}</b> {r_:.0f} Wh/km" for n_, r_, *_ in big3)
     sh_txt = " · ".join(f"{short_n(n_)} <b>{h_:.0f}%</b>" for n_, _, h_, *_ in big3)
     hot0 = [short_n(n_) for n_, _, h_, *_ in rows_ if h_ >= 20] + (["출발 직후 5분"] if s5[1] >= 20 else [])
     if tot_sh >= 20:
@@ -62,10 +62,10 @@ def render(season, tag):
         nxt = f"<b>{'·'.join(hot0)}</b>: 냉난방 설정 세분화 / 나머지: <b>속도·경사 조건 다양화</b>"
     else:
         nxt = "모든 조건에서 냉난방 몫 20% 미만 → <b>속도·경사 조건 다양화</b> 우선"
-    st.markdown(f"<div class='concl'><div class='cq'>소비 큰 조건</div><div class='ca'>{top_txt} Wh/km <span class='cs'>({season} 전체 평균 {tot_r:.0f} Wh/km)</span></div>"
-                f"<div class='cq'>냉난방 몫</div><div class='ca'>{sh_txt} <span class='cs'>(전체 {tot_sh:.0f}%)</span></div>"
-                f"<div class='cq'>출발 직후 5분 (구간)</div><div class='ca'>{s5[0]:.0f} Wh/km · 냉난방 <b>{s5[1]:.0f}%</b> "
-                f"<span class='cs'>(이후 {s_after[0]:.0f} · {s_after[1]:.0f}%)</span></div>"
+    st.markdown(f"<div class='concl'><div class='cq'>1 km당 소모율이 높은 조건</div><div class='ca'>{top_txt} <span class='cs'>← {season} 전체 평균 {tot_r:.0f} Wh/km보다 높음</span></div>"
+                f"<div class='cq'>그 조건 소비 중 냉난방 비율</div><div class='ca'>{sh_txt} <span class='cs'>← {season} 전체는 {tot_sh:.0f}%</span></div>"
+                f"<div class='cq'>트립 시작 후 처음 5분</div><div class='ca'>{s5[0]:.0f} Wh/km, 그중 냉난방 <b>{s5[1]:.0f}%</b> "
+                f"<span class='cs'>← 5분 이후는 {s_after[0]:.0f} Wh/km, 냉난방 {s_after[1]:.0f}%</span></div>"
                 f"<div class='cn'>다음 시험 → {nxt}</div></div>", unsafe_allow_html=True)
 
     # ---- 전력·에너지 (냉난방 값이 있는 1분 구간, 시간 가중) ----
@@ -139,9 +139,11 @@ def render(season, tag):
                       f"<div class='bx'>{int(r_['1분 구간수'])}구간 · {int(r_['트립수'])}트립</div></div>")
             return h
 
-        st.markdown("<div class='chw'>" + "".join(group_html(g) for g in ["속도대", "경사", "외기온", "냉난방"])
-                    + "<hr class='thin'><div class='grp' style='color:#888'>구간 비교 (조건이 아니라 트립 안의 시간 구간)</div>"
-                    + group_html("출발 구분") + "</div>", unsafe_allow_html=True)
+        TABS = [("속도", "속도대"), ("경사", "경사"), ("출발 기온", "외기온"), ("냉난방", "냉난방"), ("출발 직후 5분 (구간)", "출발 구분")]
+        for tb, (_, g) in zip(st.tabs([t for t, _ in TABS]), TABS):
+            with tb:
+                note = ("<div class='grp' style='color:#888'>조건이 아니라 트립 안의 시간 구간 (처음 5분 vs 이후)</div>" if g == "출발 구분" else "")
+                st.markdown("<div class='chw'>" + note + group_html(g) + "</div>", unsafe_allow_html=True)
         st.markdown(f"<div class='foot' style='margin-top:8px'>▲ = {season} 평균보다 5% 넘게 많이 씀 · 냉난방 % = 그 조건 소비 에너지 중 냉난방 에너지 비율 "
                     f"(20% 이상이면 빨강) · 조건끼리 겹침(정체 구간에는 출발 직후 5분이 많이 포함됨) · 냉난방 몫은 히터 값 오류 트립 4개를 빼고 계산</div>",
                     unsafe_allow_html=True)
@@ -188,13 +190,3 @@ def render(season, tag):
         f1, af, mx = note[season]
         st.markdown(f"<div class='foot'>{season}: 출발 1분 {f1:.1f} kW → 5분 이후 평균 {af:.1f} kW (약 {f1 / af:.1f}배), 평균 {P[season]['hkw']:.2f} kW. "
                     f"뒤로 갈수록 남은 트립이 적어(최소 5트립) 선이 흔들릴 수 있음. 마우스를 올리면 그 분의 트립 수 표시.</div>", unsafe_allow_html=True)
-
-    st.markdown(f"<div class='foot' style='margin-top:14px'>소모율(Wh/km) = 배터리 전압 × 전류로 구한 순소비 에너지 ÷ 이동 거리 (회생으로 되찾은 에너지를 뺀 순소비, 1분 구간을 합산). "
-                f"SoC 1%p = {WH:.0f} Wh. 사용 데이터: {seg_all['트립'].nunique()}트립 (겨울 {N_TRIPS['겨울']} · 여름 {N_TRIPS['여름']}), "
-                f"1분 구간 {len(seg_all):,}개. 예측 오차는 트립 하나씩 빼고 검증한 값.</div>", unsafe_allow_html=True)
-    big = tot_sh >= 20
-    hot = [n_.split(" (")[0] for n_, _, h_, *_ in rows_ if h_ >= 20] + (["출발 직후 5분 구간"] if s5[1] >= 20 else [])
-    handoff(0, [(f"{season} 냉난방 몫 {tot_sh:.0f}% → 20% 이상이라 **냉난방 설정을 더 잘게 나눠 시험** (4페이지 '냉난방 설정 나누기')" if big else
-                 f"{season} 전체 냉난방 몫 {tot_sh:.0f}% → 20% 미만이라 **속도·경사 조건을 더 다양하게 시험** (4페이지 '자료 채우기')"
-                 + (f". 다만 {', '.join(hot)}은 냉난방 몫이 20% 이상이라 이 조건에서는 냉난방 설정을 나눠 시험" if hot else "")),
-                "구간·트립 수가 적은 조건 → 직접 달려서 채울 조건 (4페이지 '자료 채우기')"])
