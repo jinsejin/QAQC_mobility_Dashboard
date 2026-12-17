@@ -81,6 +81,33 @@ def render(season, tag):
             h += "</table><div class='foot'>셀 숫자 = 학습에 쓴 1분 구간 수 · 아래 = 트립 수와 냉난방 3단계 중 자료가 없는 칸 수 · 경사는 고도 센서 오차를 고려해 ±0.7%로 구분</div>"
             st.markdown(h, unsafe_allow_html=True)
 
+        # ---- 표본이 부족한 조합 목록 (위 격자에서 노란·빨간 칸만, 모자란 정도가 큰 순) ----
+        hv_lv = A.LV[season]["냉난방 단계"]
+        lst = lack.copy()
+        lst["구간부족"] = (A.N_HI - lst["구간"]).clip(lower=0)
+        lst["트립부족"] = (A.T_HI - lst["트립"]).clip(lower=0)
+        lst = lst.sort_values(["구간", "트립"]).reset_index(drop=True)
+        with st.container(border=True, key="lackbox"):
+            box_title(st, f"표본이 부족한 조합 {len(lst)}개 (모자란 정도가 큰 순)",
+                      f"기준 = {A.N_HI}구간 · {A.T_HI}트립 이상 · 냉난방 빈 단계 = 그 조합에서 자료가 하나도 없는 냉난방 단계")
+            h = ("<table class='ot lk'><tr><th>#</th><th>출발 기온</th><th>속도</th><th>경사</th><th>1분 구간</th><th>트립</th>"
+                 "<th>부족한 것</th><th>냉난방 빈 단계</th></tr>")
+            for i, r in lst.iterrows():
+                g_ = ds[(ds["외기온 단계"] == r["기온"]) & (ds["속도대"] == r["속도"]) & (ds["경사 단계"] == r["경사"])]
+                empty = [A.label(season, "냉난방", lv_, False).split(" ")[-1] for lv_ in hv_lv if (g_["냉난방 단계"] == lv_).sum() == 0]
+                need = []
+                if r["구간부족"] > 0:
+                    need.append(f"구간 {int(r['구간부족'])}개 더")
+                if r["트립부족"] > 0:
+                    need.append(f"트립 {int(r['트립부족'])}개 더")
+                zero = r["구간"] == 0
+                h += (f"<tr><td>{i + 1}</td><td>{TEMP_LABEL[r['기온']]}</td><td>{A.label(season, '속도', r['속도'])}</td><td>{r['경사']}</td>"
+                      f"<td><b style='color:{'#b3261e' if zero else '#8a6200'}'>{r['구간']}</b> / {A.N_HI}</td><td>{r['트립']} / {A.T_HI}</td>"
+                      f"<td>{'자료 없음' if zero else ' · '.join(need)}</td>"
+                      f"<td>{', '.join(empty) if empty else '–'}</td></tr>")
+            h += "</table><div class='foot'>부족한 것 = 기준까지 더 필요한 1분 구간·트립 수 · 4번 추가 시험 제안의 '빈 조합 채우기'·'경사 구간 보강' 근거</div>"
+            st.markdown(h, unsafe_allow_html=True)
+
     if tab == TABS[1]:
         # ================= ② 예측 이탈 =================
         st.markdown("<div class='h3'>예측 이탈: 환경 요인으로 설명되는가</div>", unsafe_allow_html=True)

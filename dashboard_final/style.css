@@ -295,3 +295,7 @@ hr.thin{border:none;border-top:1px solid #eceef2;margin:10px 0}
 
 /* 계절 버튼 아래 트립·구간 수 (페이지 제목 오른쪽에서 옮김) */
 .seasoncnt{text-align:right;font-size:.8rem;color:#777;margin-top:6px;white-space:nowrap}
+
+/* 3페이지 표본 부족 조합 목록 */
+.st-key-lackbox{margin-top:16px}
+.ot.lk td{padding:7px 6px}.ot.lk td:nth-child(5),.ot.lk td:nth-child(6),.ot.lk th:nth-child(5),.ot.lk th:nth-child(6){text-align:right}
