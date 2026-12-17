@@ -6,7 +6,9 @@ import analysis as A
 from common import C_HIGH, NAV, S, T, TEMP_LABEL, short
 
 
-def go(p, f=None):
+def go(p, f=None, g=None):
+    if g:
+        S["gtab"] = g
     if f:
         S["factor"] = f
     S["pg"] = p
@@ -71,7 +73,7 @@ def render(season, tag):
     bl.append(f"출발 배터리가 따뜻한(15°C 이상) {season} 트립은 {len(warm)}개뿐이라 예열 효과를 나눠 볼 수 없음")
     with c[1].container(border=True, key="dc2"):
         st.markdown("<div class='dch'><b>표본 부족 (3번 ①)</b></div>" + "".join(f"<div class='dcb'>{b}</div>" for b in bl), unsafe_allow_html=True)
-        st.button("3번 보기 ›", key="d_go3a", on_click=go, args=(NAV[2],), type="tertiary")
+        st.button("3번 보기 ›", key="d_go3a", on_click=go, args=(NAV[2], None, "표본 부족 조건"), type="tertiary")
     sl = []
     for _, r in out.iterrows():
         cs = A.causes(r["트립"])
@@ -82,7 +84,7 @@ def render(season, tag):
     sl.append(f"소모율이 음수인 1분 구간 {len(neg) / len(ds) * 100:.1f}% · 감속·정차 중 회생 우세 (에너지 영향 {abs(neg['실제 에너지(Wh)'].sum()) / ds['실제 에너지(Wh)'].sum() * 100:.1f}%)")
     with c[2].container(border=True, key="dc3"):
         st.markdown("<div class='dch'><b>특이사항 (3번 ②·④)</b></div>" + "".join(f"<div class='dcb'>{b}</div>" for b in sl), unsafe_allow_html=True)
-        st.button("3번 보기 ›", key="d_go3b", on_click=go, args=(NAV[2],), type="tertiary")
+        st.button("3번 보기 ›", key="d_go3b", on_click=go, args=(NAV[2], None, "예측 이탈 트립"), type="tertiary")
 
     # ---- 추가 실험 설계 요약 ----
     def ce(k):

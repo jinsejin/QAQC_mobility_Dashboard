@@ -217,3 +217,5 @@ hr.thin{border:none;border-top:1px solid #eceef2;margin:10px 0}
 .dt{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:6px}.dt th{font-size:.75rem;color:#777;font-weight:500;text-align:left;border-bottom:1px solid #eee;padding:7px}
 .dt td{padding:12px 7px;border-bottom:1px solid #f0f0f0;vertical-align:top;color:#333}.dt .s{font-size:.75rem;color:#777;margin-top:2px}
 .dt .chip{white-space:nowrap;margin-left:0}
+.st-key-simbtn button{background:#1f2430 !important;color:#fff !important;font-weight:700;border-radius:10px;min-height:42px}
+.st-key-simbtn button p{color:#fff !important;font-weight:700}

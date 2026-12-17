@@ -22,7 +22,19 @@ def render(season, tag):
         S["factor"] = A.FACTORS[0]
     st.markdown(f"<div class='pgh'><span class='pgt'>요인 상세: 단계별로 확인한 결과</span>"
                 f"<span class='pgr'>{season} · 요인 하나를 고르면 모든 단계를 비교</span></div>", unsafe_allow_html=True)
-    f = st.segmented_control("요인", A.FACTORS, key="factor", required=True, label_visibility="collapsed")
+    S.setdefault("sim", False)
+    L_, R_ = st.columns([5, 1.4], vertical_alignment="center")
+    with L_:
+        f = st.segmented_control("요인", A.FACTORS, key="factor", required=True, label_visibility="collapsed",
+                                 on_change=lambda: S.update(sim=False))
+    with R_:
+        if st.button("직접 설정 · 에너지 예측", key="simbtn", type="primary" if S["sim"] else "secondary", width="stretch"):
+            S["sim"] = not S["sim"]
+            st.rerun()
+    if S["sim"]:
+        from views import simulate
+        simulate.render(season, tag)
+        return
     t = lv[lv["요인"] == f].reset_index(drop=True)
     rk = A.ranking(season).set_index("요인").loc[f]
     inter = A.interactions(season)
