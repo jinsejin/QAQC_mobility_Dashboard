@@ -1,3 +1,4 @@
+import re
 # 공통: 설정값·데이터 읽기·계산 함수·화면 도우미·페이지 이동 콜백 (모든 페이지가 가져다 씀)
 from pathlib import Path
 
@@ -53,6 +54,10 @@ WH = float(CFG["배터리 1%p당 에너지(Wh)"])           # 228
 MARGIN = float(CFG["안전 여유 배수"])                  # 1.2
 GREEN = float(CFG["신호등 초록 기준: 안전 도착 잔량(%) 이상"])   # 20
 RED = float(CFG["신호등 빨강 기준: 안전 도착 잔량(%) 미만"])     # 10
+
+
+def _bold(t):
+    return re.sub(r"[*][*](.+?)[*][*]", r"<b>\1</b>", t)
 
 
 def md(text):
@@ -200,5 +205,5 @@ def handoff(i, items):
     with st.container(key=f"handoff_{i}"):
         L, R = st.columns([5, 1.2], vertical_alignment="center")
         L.markdown("<div class='hof'><b>→ 다음 시험에 주는 것</b>"
-                   + "".join(f"<div>· {md(t)}</div>" for t in items) + "</div>", unsafe_allow_html=True)
+                   + "".join("<div>· " + _bold(md(t)) + "</div>" for t in items) + "</div>", unsafe_allow_html=True)
         R.button("다음 시험 추천 보기", key=f"hof_btn_{i}", on_click=go_page, args=(NAV[3],), icon=":material/arrow_forward:", type="primary")

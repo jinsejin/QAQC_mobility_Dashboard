@@ -151,3 +151,9 @@ hr.thin{border:none;border-top:1px solid #eceef2;margin:10px 0}
 .hsr{display:grid;grid-template-columns:150px 1fr 230px 130px;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid #f3f4f6}
 .hsn{font-size:.88rem;font-weight:600;color:#1f2430}.hsb{display:flex;height:16px;background:#f3f4f6;border-radius:4px;overflow:hidden}
 .hsv{font-size:.85rem;color:#444}.hsc{font-size:.76rem;color:#999}
+/* 1페이지 조건별 소모율 + 난방 몫 */
+.chw .grp{margin-top:8px}
+.chr{display:grid;grid-template-columns:170px 64px 1fr 84px 120px;align-items:center;gap:8px;padding:3px 0}
+.chr .bk{position:relative;height:16px;background:#f3f4f6;border-radius:4px;overflow:hidden}
+.chr .avg{position:absolute;top:-2px;bottom:-2px;width:2px;background:#1f2430}
+.chs{font-size:.82rem;color:#666;white-space:nowrap}
