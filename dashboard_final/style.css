@@ -245,3 +245,53 @@ hr.thin{border:none;border-top:1px solid #eceef2;margin:10px 0}
 .st-key-factor div[data-testid="stButtonGroup"] button[role="radio"] p{font-size:.88rem !important;color:#555 !important}
 .st-key-factor div[data-testid="stButtonGroup"] button[aria-checked="true"]{background:#fdecec !important;border-color:#d23c3c !important}
 .st-key-factor div[data-testid="stButtonGroup"] button[aria-checked="true"] p{color:#d23c3c !important;font-weight:700}
+
+/* 2026-12-17 디테일 수정 2차 (사용자 노션 "디테일 수정") */
+/* 1페이지 핵심 숫자 카드 4개: 같은 높이, 링크 버튼은 카드 안 아래쪽 */
+.st-key-kc0,.st-key-kc1,.st-key-kc2,.st-key-kc3{background:#fff;border:1px solid #e6e8ec;border-radius:12px;padding:14px 18px 8px;height:158px;gap:0 !important}
+.st-key-kc0 .kpi2,.st-key-kc1 .kpi2,.st-key-kc2 .kpi2,.st-key-kc3 .kpi2{border:none;padding:0;min-height:0;background:transparent}
+.st-key-kc2 [data-testid="stButton"],.st-key-kc3 [data-testid="stButton"]{margin-top:auto}
+.st-key-kc2 button,.st-key-kc3 button{min-height:0 !important;padding:0 !important}
+.st-key-kc2 button p,.st-key-kc3 button p{font-size:.8rem !important;color:#2f5a9e !important}
+/* 출발 5분 vs 이후 막대 이름 아래 합계 */
+.sbn small{display:block;font-size:.72rem;color:#888}
+/* 2페이지 단계 카드: 제목 줄 높이를 맞춰 안의 숫자 줄이 같은 높이에 오게 */
+.lvh{min-height:46px;align-items:flex-start !important;gap:8px}
+.lvh b{line-height:1.35}
+.lvh .bdg{white-space:nowrap;flex-shrink:0}
+/* 2페이지 분포·상호작용 상자: 같은 높이 */
+.st-key-distbox,.st-key-interbox{min-height:300px}
+/* 3페이지: 숫자 카드와 아래 상자 사이 여백 */
+.st-key-sgbox,.st-key-ccbox{margin-top:16px}
+.st-key-topicbox{margin:18px 0 8px}
+
+.st-key-kc0,.st-key-kc1,.st-key-kc2,.st-key-kc3{height:158px !important;min-height:158px !important}
+.st-key-kc0 [data-testid="stMarkdown"],.st-key-kc1 [data-testid="stMarkdown"],.st-key-kc2 [data-testid="stMarkdown"],.st-key-kc3 [data-testid="stMarkdown"]{margin-bottom:0 !important}
+.st-key-kc2 .stElementContainer:has(.kpi2),.st-key-kc3 .stElementContainer:has(.kpi2){height:auto !important}
+
+.st-key-kc0 [data-testid="stMarkdownContainer"],.st-key-kc1 [data-testid="stMarkdownContainer"],.st-key-kc2 [data-testid="stMarkdownContainer"],.st-key-kc3 [data-testid="stMarkdownContainer"]{margin-bottom:0 !important}
+.st-key-kc2 > .stElementContainer:last-child,.st-key-kc3 > .stElementContainer:last-child{margin-top:auto !important}
+
+/* 2026-12-17 배치 맞춤: 나란히 놓인 상자는 같은 줄에서 아래 끝도 맞춤 (열 높이까지 늘림) */
+[data-testid="stLayoutWrapper"]:has(> .st-key-dc1),[data-testid="stLayoutWrapper"]:has(> .st-key-dc2),[data-testid="stLayoutWrapper"]:has(> .st-key-dc3),[data-testid="stLayoutWrapper"]:has(> .st-key-s5box),[data-testid="stLayoutWrapper"]:has(> .st-key-hlbox),[data-testid="stLayoutWrapper"]:has(> .st-key-usebox),[data-testid="stLayoutWrapper"]:has(> .st-key-minbox),[data-testid="stLayoutWrapper"]:has(> .st-key-flowbox),[data-testid="stLayoutWrapper"]:has(> .st-key-causebox),[data-testid="stLayoutWrapper"]:has(> .st-key-distbox),[data-testid="stLayoutWrapper"]:has(> .st-key-interbox),[data-testid="stLayoutWrapper"]:has(> .st-key-t1),[data-testid="stLayoutWrapper"]:has(> .st-key-t2){flex:1 1 auto !important}
+.st-key-dc1,.st-key-dc2,.st-key-dc3,.st-key-s5box,.st-key-hlbox,.st-key-usebox,.st-key-minbox,.st-key-flowbox,.st-key-causebox,.st-key-distbox,.st-key-interbox,.st-key-t1,.st-key-t2{flex:1 1 auto !important}
+.st-key-dc1 > .stElementContainer:last-child,.st-key-dc2 > .stElementContainer:last-child,.st-key-dc3 > .stElementContainer:last-child{margin-top:auto}
+.st-key-t1 > .stElementContainer,.st-key-t2 > .stElementContainer{flex:1 1 auto}
+.st-key-t1 [data-testid="stMarkdown"],.st-key-t2 [data-testid="stMarkdown"],.st-key-t1 [data-testid="stMarkdown"] > div,.st-key-t2 [data-testid="stMarkdown"] > div,
+.st-key-t1 [data-testid="stMarkdownContainer"],.st-key-t2 [data-testid="stMarkdownContainer"]{height:100%;margin-bottom:0 !important}
+.st-key-t1 .tpc,.st-key-t2 .tpc{height:100%;box-sizing:border-box}
+[data-testid="stLayoutWrapper"]:has(> [data-testid="stHorizontalBlock"] .st-key-usebox){flex:1 1 auto !important}
+
+/* 2페이지 예측: 평균 → 예측 다리 표 (2026-12-17, 4칸 작은 막대 대신 한 눈금) */
+.br2{display:grid;grid-template-columns:110px 1fr 300px;align-items:center;gap:14px;padding:6px 0}
+.bn2{font-size:.9rem;color:#333;font-weight:600}
+.bk2{position:relative;height:20px;background:#f3f4f7;border-radius:4px}
+.bf2{position:absolute;top:0;bottom:0;border-radius:3px}
+.bz2{position:absolute;left:50%;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:#555}
+.bv2{font-size:.9rem;color:#333}.bv2 b{font-size:1.05rem}.bv2 .bu{font-size:.78rem;color:#777}.bv2 .bz{font-size:.8rem;color:#999}
+.br2.ends{background:#f7f8fa;border-radius:8px;padding:8px 10px;margin:4px 0}.br2.ends .bn2{color:#777;font-weight:500;font-size:.8rem}
+.br2.ends .bt2{font-size:.88rem;color:#333}.br2.last{border:1px solid #dfe2e8}
+.br2.axis{padding:0 0 2px}.ax2{display:flex;justify-content:space-between;font-size:.72rem;color:#999}
+
+/* 계절 버튼 아래 트립·구간 수 (페이지 제목 오른쪽에서 옮김) */
+.seasoncnt{text-align:right;font-size:.8rem;color:#777;margin-top:6px;white-space:nowrap}

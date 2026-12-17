@@ -173,7 +173,7 @@ SPEED_WORD = {"30 미만": "정체", "30~60": "중속", "60 이상": "고속"}
 
 
 S = st.session_state
-NAV = ["1 전체 요약", "2 요인 분석 · 에너지 예측", "3 부족한 점", "4 추가 실험 설계"]
+NAV = ["1 기존 시험 결과 요약", "2 요인별 상세 분석", "3 데이터 한계 분석", "4 추가 시험 제안"]   # 2026-12-17 사용자 메뉴 이름
 ICON = [":material/grid_view:", ":material/zoom_in:", ":material/monitoring:", ":material/science:"]
 seg_all = T["구간"]
 

@@ -55,14 +55,8 @@ def render(season, tag):
     arrive_m = soc - use_p * MARGIN
     need = RESERVE + use_p * MARGIN
     mx, mx0 = max_dist(r, soc, RESERVE), max_dist(r, soc, 0)
-    if arrive_m >= RESERVE:
-        jd, jc, jb, jm = "주행 가능", "#2e7d32", "#e8f4ea", "목표 거리 도달 후에도 여유 충분"
-    elif arrive >= 0:
-        jd, jc, jb, jm = "주의", "#b07d00", "#fdf4dc", f"도착은 가능하지만 여유 20%를 두면 잔량이 {RESERVE}% 아래로 내려감"
-    else:
-        jd, jc, jb, jm = "충전 필요", "#c0392b", "#fbe9e7", "이 잔량으로는 목표 거리까지 가지 못함"
     with M_:
-        st.markdown(f"<div class='banner' style='background:{jb};color:{jc}'><b>{jd}</b>{jm}{tag}</div>", unsafe_allow_html=True)
+        st.markdown("<div class='h3' style='margin:14px 0 18px'>예측 결과" + (f" <span class='lgs'>{tag}</span>" if tag else "") + "</div>", unsafe_allow_html=True)
         k = st.columns(4)
         kpi(k[0], "필요 에너지", f"{tot / 1000:.2f}", "kWh", f"배터리 {use_p:.1f}%p · 약 {minutes:.0f}분 운전")
         kpi(k[1], "도착 SoC", f"{arrive:.1f}", "%", f"여유 20% 반영 시 {arrive_m:.1f}%", "#c0392b" if arrive < RESERVE else "#1f2430")
@@ -139,22 +133,28 @@ def render(season, tag):
                 unsafe_allow_html=True)
         else:
             st.markdown("<div class='sub'>비슷한 과거 구간이 없어 실측과 비교 불가.</div>", unsafe_allow_html=True)
-        lim = max(abs(v) for _, v in FAC) * 1.1 + 1
-        cells = ""
-        for n_, v in FAC:
-            w = min(abs(v) / lim * 50, 50)
-            w = max(w, 1.2) if abs(v) >= 0.5 else 0      # 아주 작은 값도 보이게 최소 폭
+        # 평균 → 예측 다리 표: 요인 한 줄씩, 모두 같은 눈금 (가운데 0 기준, 왼쪽 = 덜 씀, 오른쪽 = 더 씀), 영향 큰 순서
+        lim = max(abs(v) for _, v in FAC) * 1.15 + 1
+        rows = ""
+        for n_, v in sorted(FAC, key=lambda x: -abs(x[1])):
+            tiny = abs(v) < 0.5
+            w = 0 if tiny else max(min(abs(v) / lim * 50, 50), 1.2)
             cl = C_HIGH if v > 0 else C_FAC
             pos = f"left:50%;width:{w:.1f}%" if v >= 0 else f"left:{50 - w:.1f}%;width:{w:.1f}%"
-            cells += (f"<div class='fc'><div class='fch'><span>{n_}</span>"
-                      f"<b style='color:{cl if abs(v) >= 0.5 else '#888'}'>{v:+.0f}<small> ({v / base * 100:+.0f}%)</small></b></div>"
-                      f"<div class='fk'><div class='ff' style='{pos};background:{cl}'></div><div class='fz'></div></div>"
-                      f"<div class='fax'><span>← 덜 씀</span><span>0</span><span>더 씀 →</span></div></div>")
+            val = ("<span class='bz'>변화 거의 없음</span>" if tiny else
+                   f"<b style='color:{cl}'>{v:+.0f}</b> <span class='bu'>Wh/km · 평균 대비 {v / base * 100:+.0f}%</span>")
+            rows += (f"<div class='br2'><div class='bn2'>{n_}</div><div class='bk2'><div class='bf2' style='{pos};background:{cl}'></div>"
+                     f"<div class='bz2'></div></div><div class='bv2'>{val}</div></div>")
+        dd = pred_rate - base
         st.markdown("<hr class='thin'>"
-                    f"<div class='bt' style='margin-bottom:4px'><span style='font-size:.92rem !important'>평균 대비 소모율 증감 요인 (Wh/km)</span>"
-                    f"<span class='btr'><span class='sq' style='background:{C_FAC}'></span>평균보다 덜 씀 &nbsp; "
-                    f"<span class='sq' style='background:{C_HIGH}'></span>평균보다 더 씀 &nbsp;·&nbsp; {season} 평지 조건 평균 {base:.0f} → 예측 {pred_rate:.0f} · 괄호 = 이 평균 대비 %</span></div>"
-                    f"<div class='fg'>{cells}</div>", unsafe_allow_html=True)
+                    "<div class='bt' style='margin-bottom:6px'><span style='font-size:.92rem !important'>평균에서 예측까지: 고른 조건이 소모율을 얼마나 바꿨나</span>"
+                    f"<span class='btr'><span class='sq' style='background:{C_FAC}'></span>평균보다 덜 씀 &nbsp;<span class='sq' style='background:{C_HIGH}'></span>평균보다 더 씀</span></div>"
+                    f"<div class='br2 ends'><div class='bn2'>출발점</div><div class='bt2'>{season} 평지 조건 평균</div><div class='bv2'><b>{base:.0f}</b> <span class='bu'>Wh/km</span></div></div>"
+                    + rows +
+                    "<div class='br2 axis'><div></div><div class='ax2'><span>← 덜 씀</span><span>0</span><span>더 씀 →</span></div><div></div></div>"
+                    f"<div class='br2 ends last'><div class='bn2'>도착점</div><div class='bt2'>예측 소모율 (5분 이후)</div>"
+                    f"<div class='bv2'><b>{pred_rate:.0f}</b> <span class='bu'>Wh/km · 평균 대비 {dd:+.0f} ({dd / base * 100:+.0f}%)</span></div></div>",
+                    unsafe_allow_html=True)
         st.markdown("<div class='foot'>필요 에너지 = 출발 5분 구간 거리 × 예측 소모율(출발 직후 5분) + 나머지 거리 × 예측 소모율(일반), 8단계 최종 모델(냉난방 포함). 구성비의 냉난방 = 과거 평균 전력 × 운전 시간, 주행 = 나머지. 배터리 1%p = 228 Wh. 실측·예측은 출발 5분 이후 1분 구간 기준(에너지 합 ÷ 거리 합). 오차 = |예측 − 실측| ÷ 예측. "
-                    "요인 막대의 합 = 예측 소모율(5분 이후) − 계절 평지 조건 평균 (요인끼리 겹치므로 '원인'이 아니라 '기여한 요인').</div>",
+                    "막대 = 계절 평지 조건 평균에서 이 조건을 고를 때 바뀐 소모율, 모두 더하면 예측과 평균의 차이 (요인끼리 겹치므로 '원인'이 아니라 '기여한 요인').</div>",
                     unsafe_allow_html=True)

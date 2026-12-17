@@ -2,7 +2,7 @@
 import streamlit as st
 
 import analysis as A
-from common import C_HIGH, S, box_title
+from common import C_HIGH, N_TRIPS, S, box_title
 
 BLUE_BG, RED_BG, GREY_BG = "#dbe6f6", "#f6cccc", "#eceef2"
 
@@ -22,11 +22,10 @@ def render(season, tag):
         S["factor"] = A.FACTORS[0]
     MODES = ["요인 분석", "에너지 예측"]
     S.setdefault("p2mode", MODES[0])
-    st.markdown(f"<div class='pgh'><span class='pgt'>요인 분석 · 에너지 예측</span>"
-                f"<span class='pgr'>{season} · 요인 분석 = 지난 시험에서 요인별 영향 확인 · 에너지 예측 = 조건을 넣어 필요 에너지 계산</span></div>",
+    st.markdown(f"<div class='pgh'><span class='pgt'>요인별 상세 분석</span></div>",
                 unsafe_allow_html=True)
     mode = st.segmented_control("보기", MODES, key="p2mode", required=True, label_visibility="collapsed",
-                                format_func=lambda m: {"요인 분석": "요인 분석 · 단계별 결과", "에너지 예측": "에너지 예측 · 조건 직접 설정"}[m])
+                                format_func=lambda m: {"요인 분석": "요인별 영향 (지난 시험 실측)", "에너지 예측": "에너지 예측 (조건 직접 설정)"}[m])
     if mode == "에너지 예측":
         from views import simulate
         simulate.render(season, tag)
@@ -56,7 +55,7 @@ def render(season, tag):
         c.markdown(f"<div class='lvc' style='border-top:4px solid {top}'><div class='lvh'><b>{r['이름']}</b>{badge(r)}</div>"
                    f"<div class='lvg'><div><div class='l'>실측 평균</div><div class='v'>{r['실측']:.0f}<span>Wh/km</span></div>"
                    f"<div class='s' style='color:{C_HIGH if r['대비%'] > 5 else '#555'}'>계절 평균 대비 {r['대비%']:+.0f}%</div></div>"
-                   f"<div><div class='l'>조건을 맞춘 평균</div><div class='v'>{r['맞춘']:.0f}<span>Wh/km</span></div><div class='s'>다른 요인 구성을 계절 전체와 같게 맞춤</div></div></div>"
+                   f"<div><div class='l'>조건을 맞춘 평균</div><div class='v'>{r['맞춘']:.0f}<span>Wh/km</span></div><div class='s'>다른 요인 구성을 맞춤</div></div></div>"
                    f"<div class='lvt'><div><span>모델 효과 (다른 조건 고정)</span><b>{eff}</b></div>"
                    f"<div><span>학습 표본</span><span>{r['구간']}구간 · {r['트립']}트립</span></div>"
                    f"<div><span>평균 속도 · {A.HEAT_W[season]} · 외기온</span><span>{r['속도']:.0f} km/h · {r['냉난방kW']:.2f} kW · {r['외기온']:.1f}°C</span></div></div></div>",

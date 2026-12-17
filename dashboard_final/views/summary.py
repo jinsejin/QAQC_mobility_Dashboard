@@ -51,49 +51,50 @@ def render(season, tag):
     out = A.outliers(season)
     n_seg = (A.seg()["계절"] == season).sum()
 
-    st.markdown(f"<div class='pgh'><span class='pgt'>2019 시제품 주행 시험 요약: 어떤 조건에서 에너지를 더 썼나</span>"
-                f"<span class='pgr'>{season} · {N_TRIPS[season]}트립 · 1분 구간 {n_seg}개</span></div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='pgh'><span class='pgt'>2019 시제품 주행 시험 요약: 어떤 조건에서 에너지를 더 썼나</span></div>", unsafe_allow_html=True)
 
     # ---- 핵심 숫자 4개 ----
     k = st.columns(4)
     more = (avg / avg_o - 1) * 100
-    k[0].markdown(f"<div class='kpi2'><div class='lab'>평균 소모율 (실측)</div><div class='big'>{avg:.0f}<span class='unit'>Wh/km</span></div>"
-                  f"<div class='sub'>{other}({avg_o:.0f})보다 1 km당 {abs(more):.0f}% {'더' if more > 0 else '덜'} 씀</div></div>", unsafe_allow_html=True)
-    k[1].markdown(f"<div class='kpi2'><div class='lab'>냉난방 에너지 비중 (전체 소모 대비)</div><div class='big'>{share:.1f}<span class='unit'>%</span></div>"
-                  f"<div class='sub'>냉난방 에너지의 {conc:.0f}%가 출발 5분 구간에 집중</div></div>", unsafe_allow_html=True)
+    with k[0].container(key="kc0"):
+        st.markdown(f"<div class='kpi2'><div class='lab'>평균 소모율 (실측)</div><div class='big'>{avg:.0f}<span class='unit'>Wh/km</span></div>"
+                    f"<div class='sub'>{other}({avg_o:.0f})보다 1 km당 {abs(more):.0f}% {'더' if more > 0 else '덜'} 씀</div></div>", unsafe_allow_html=True)
+    with k[1].container(key="kc1"):
+        st.markdown(f"<div class='kpi2'><div class='lab'>냉난방 에너지 비중 (전체 소모 대비)</div><div class='big'>{share:.1f}<span class='unit'>%</span></div>"
+                    f"<div class='sub'>냉난방 에너지의 {conc:.0f}%가 출발 5분 구간에 집중</div></div>", unsafe_allow_html=True)
     rc = rk[rk["요인"] != "출발 후 시간"].reset_index(drop=True)   # 출발 후 시간은 조건이 아니라 구간이라 카드에서는 뺌
     r0, r1 = rc.iloc[0], rc.iloc[1]
-    with k[2].container(key="kf"):
+    with k[2].container(key="kc2"):
         st.markdown(f"<div class='kpi2'><div class='lab'>가장 영향이 큰 요인 (주행 조건)</div><div class='big'>{r0['요인']}<span class='unit'>+{r0['차이']:.0f} Wh/km</span></div>"
                     f"<div class='sub'>{season} 평균 대비 +{r0['비율']:.0f}% · 다음은 {r1['요인']} +{r1['차이']:.0f}</div></div>", unsafe_allow_html=True)
-        st.button("2번에서 단계별로 보기", key="k_go2", on_click=go_factor, args=(r0["요인"],), type="tertiary")
+        st.button("2번에서 단계별로 보기 ›", key="k_go2", on_click=go_factor, args=(r0["요인"],), type="tertiary")
     lack = int((~grid["충분"]).sum())
-    with k[3].container(key="kl"):
+    with k[3].container(key="kc3"):
         st.markdown(f"<div class='kpi2'><div class='lab'>확인이 더 필요한 부분</div><div class='big' style='color:#b3261e'>{lack}<span class='unit'>/ {len(grid)} 조합</span></div>"
                     f"<div class='sub'>기온·속도·경사 조합 중 표본 부족 · 예측 이탈 트립 {len(out)}건</div></div>", unsafe_allow_html=True)
-        st.button("3번에서 보기", key="k_go3", on_click=lambda: S.__setitem__("pg", NAV[2]), type="tertiary")
+        st.button("3번에서 보기 ›", key="k_go3", on_click=lambda: S.__setitem__("pg", NAV[2]), type="tertiary")
 
     # ---- 같은 1 km, 출발 5분 vs 이후 / 출발 후 경과 분별 냉난방 전력 ----
     L, R = st.columns(2)
     with L.container(border=True, key="s5box"):
         box_title(st, "같은 1 km, 출발 5분 vs 이후 (실측 Wh/km)")
-        mx = max(v["합계"] for v in sp.values())
         h = ""
         for key, nm, hc in [("5분 이내", "출발 5분", C_HIGH), ("이후", "5분 이후", LIGHT)]:
             v = sp[key]
-            dw, hw = v["주행"] / mx * 100, v["냉난방"] / mx * 100
-            h += (f"<div class='sbr'><div class='sbn'>{nm}</div><div class='sbk'>"
+            dw, hw = v["주행"] / v["합계"] * 100, v["냉난방"] / v["합계"] * 100   # 각 구간 합계 = 100%
+            h += (f"<div class='sbr'><div class='sbn'>{nm}<small>{v['합계']:.0f} Wh/km</small></div><div class='sbk'>"
                   f"<div style='width:{dw:.1f}%;background:{GREY}'>{v['주행'] / v['합계'] * 100:.0f}%</div>"
                   f"<div style='width:{hw:.1f}%;background:{hc}'>{v['냉난방'] / v['합계'] * 100:.0f}%</div></div></div>")
         h += (f"<div class='lg'><span class='sq' style='background:{GREY}'></span>주행 (구동·보조 전력 포함) "
-              f"<span class='sq' style='background:{C_HIGH}'></span>출발 5분 냉난방 <span class='sq' style='background:{LIGHT}'></span>5분 이후 냉난방</div>")
+              f"<span class='sq' style='background:{C_HIGH}'></span>출발 5분 냉난방 <span class='sq' style='background:{LIGHT}'></span>5분 이후 냉난방"
+              f" · 막대 = 각 구간 합계를 100%로 본 구성비</div>")
         a, b = sp["5분 이내"], sp["이후"]
-        h += "<table class='mt'><tr><th>Wh/km</th><th>출발 5분</th><th>5분 이후</th><th>차이</th></tr>"
+        h += "<table class='mt'><tr><th>주행 / 냉난방</th><th>출발 5분 (Wh/km)</th><th>5분 이후 (Wh/km)</th><th>차이 (Wh/km)</th></tr>"
         for nm in ["주행", "냉난방"]:
             dlt = a[nm] - b[nm]
             h += f"<tr><td>{nm}</td><td>{a[nm]:.0f}</td><td>{b[nm]:.0f}</td><td style='{'color:#b3261e;font-weight:600' if nm == '냉난방' else ''}'>{dlt:+.0f}</td></tr>"
         h += (f"<tr class='tot'><td>합계</td><td>{a['합계']:.0f}</td><td>{b['합계']:.0f}</td>"
-              f"<td>{a['합계'] - b['합계']:+.0f} ({(a['합계'] / b['합계'] - 1) * 100:+.0f}%)</td></tr></table>")
+              f"<td>{a['합계'] - b['합계']:+.0f} (5분 이후 대비 {(a['합계'] / b['합계'] - 1) * 100:+.0f}%)</td></tr></table>")
         h += (f"<div class='foot'>1 km당 냉난방은 출발 5분이 약 {a['냉난방'] / b['냉난방']:.1f}배 · 주행 차이({a['주행'] - b['주행']:+.0f})는 "
               f"차가운 구동계와 저속 출발의 영향으로 추정, 분리 확인 필요</div>")
         st.markdown(h, unsafe_allow_html=True)

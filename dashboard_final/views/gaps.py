@@ -1,4 +1,4 @@
-# 3 부족한 점: ① 표본이 부족한 조건 ② 예측 이탈이 환경 요인으로 설명되는가 ③ 이탈 트립 상세 ④ 이후 실험에서 다룰 주제
+# 3 데이터 한계 분석: ① 표본이 부족한 조건 ② 예측 이탈이 환경 요인으로 설명되는가 ③ 이탈 트립 상세 (+ topics(): 4페이지에서 쓰는 이후 시험 주제)
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -37,14 +37,15 @@ def extra(season, _v=2):
 def render(season, tag):
     d = A.seg()
     ds = d[d["계절"] == season]
-    st.markdown(f"<div class='pgh'><span class='pgt'>부족한 점: 표본 부족과 예측 이탈</span>"
-                f"<span class='pgr'>{season} · {N_TRIPS[season]}트립 · 1분 구간 {len(ds)}개</span></div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='pgh'><span class='pgt'>데이터 한계 분석: 표본 부족과 예측 이탈</span></div>", unsafe_allow_html=True)
 
     mg = T["관리도"]
     mg = mg[mg["계절"] == season].reset_index(drop=True)
-    TABS = ["표본 부족 조건", "예측 이탈 트립", "추가로 볼 주제"]
+    TABS = ["표본 부족 조건", "예측 이탈 트립"]
     S.setdefault("gtab", TABS[0])
-    tab = st.segmented_control("부족한 점", TABS, key="gtab", required=True, label_visibility="collapsed")
+    if S["gtab"] not in TABS:   # 옮겨 간 탭을 고른 채로 남은 세션 대비
+        S["gtab"] = TABS[0]
+    tab = st.segmented_control("데이터 한계", TABS, key="gtab", required=True, label_visibility="collapsed")
     if tab == TABS[0]:
         # ================= ① 표본 부족 =================
         g = A.sample_grid(season)
@@ -201,36 +202,41 @@ def render(season, tag):
                 "계절 평균과 크게 다른 조건: " + ", ".join(hits) if hits else "계절 평균과 크게 다른 조건이 없음 → 기록 대조·재시험으로 확인할 대상") + "</div>"
             st.markdown(h, unsafe_allow_html=True)
 
-    if tab == TABS[2]:
-        # ================= ④ 이후 실험 주제 =================
-        st.markdown("<div class='h3'>이후 실험에서 자세히 다룰 주제</div><div class='step'>지금 데이터로는 확정하지 못했지만 신호가 보여, 4번 추가 실험에서 따로 나눠 확인할 항목</div>",
-                    unsafe_allow_html=True)
-        L, R = st.columns(2)
-        warm = mg[mg["출발 배터리(°C)"] >= 15]
-        s5 = ds[ds["출발"] == "5분 이내"]
-        w5, o5 = s5[s5["트립"].isin(warm["트립"])], s5[~s5["트립"].isin(warm["트립"])]
-        r5 = lambda x: x["실제 에너지(Wh)"].sum() / x["이동 거리(km)"].sum() if len(x) else float("nan")
-        sp_, _, _ = A.start_split(season)
-        with L.container(key="t1"):
+
+def topics(season):
+    """이후 시험에서 자세히 다룰 주제 (4페이지 추가 시험 제안에서 보여 줌, 2026-12-17 3페이지에서 옮김)"""
+    d = A.seg()
+    ds = d[d["계절"] == season]
+    mg = T["관리도"]
+    mg = mg[mg["계절"] == season].reset_index(drop=True)
+    st.markdown("<div class='h3'>이후 시험에서 자세히 다룰 주제</div><div class='step'>지금 데이터로는 확정하지 못했지만 신호가 보여, 추가 시험에서 따로 나눠 확인할 항목</div>",
+                unsafe_allow_html=True)
+    L, R = st.columns(2)
+    warm = mg[mg["출발 배터리(°C)"] >= 15]
+    s5 = ds[ds["출발"] == "5분 이내"]
+    w5, o5 = s5[s5["트립"].isin(warm["트립"])], s5[~s5["트립"].isin(warm["트립"])]
+    r5 = lambda x: x["실제 에너지(Wh)"].sum() / x["이동 거리(km)"].sum() if len(x) else float("nan")
+    sp_, _, _ = A.start_split(season)
+    with L.container(key="t1"):
+        st.markdown(
+            f"<div class='tpc'><div class='tph'><b>사전 예열 (출발 전 컨디셔닝)</b><span class='chip cy'>추가 시험 주제</span></div>"
+            f"<div class='tpd'>출발 5분 구간이 5분 이후보다 1 km당 {sp_['5분 이내']['합계'] - sp_['이후']['합계']:.0f} Wh 더 쓰는데, 출발 배터리가 따뜻했던 {season} 트립은 "
+            f"{len(warm)}개뿐이라 예열 효과를 데이터로 나눠 볼 수 없음</div><div class='tpg'>"
+            f"<div><div class='l'>출발 배터리 15°C 이상</div><div class='v'>{len(warm)}<span> / {N_TRIPS[season]}트립</span></div>"
+            f"<div class='s'>{' · '.join(f'{short(a)} {b:.0f}°C' for a, b in zip(warm['트립'], warm['출발 배터리(°C)']))}</div></div>"
+            f"<div><div class='l'>이 트립들의 예측 대비 실제</div><div class='v'>{' · '.join(f'{v:+.0f}' for v in warm['차이(%)'])}<span>%</span></div>"
+            f"<div class='s'>음수 = 예측보다 적게 씀</div></div>"
+            f"<div><div class='l'>출발 5분 소모율</div><div class='v'>{r5(w5):.0f}<span> vs {r5(o5):.0f}</span></div><div class='s'>따뜻한 배터리 vs 나머지 (Wh/km)</div></div></div>"
+            f"<div class='tpa'><b>이후 시험에서 확인할 것</b> · 같은 경로·저온에서 예열 있음/없음을 반복하고 출발 배터리 온도와 실내 온도를 함께 기록해, 출발 5분 소모가 얼마나 줄어드는지 확인</div>"
+            f"<div class='foot'>{len(warm)}트립은 우연일 수 있어 결론이 아닌 가설</div></div>", unsafe_allow_html=True)
+    ex = extra(season)
+    with R.container(key="t2"):
+        if ex:
             st.markdown(
-                f"<div class='tpc'><div class='tph'><b>사전 예열 (출발 전 컨디셔닝)</b><span class='chip cy'>추가 실험 주제</span></div>"
-                f"<div class='tpd'>출발 5분 구간이 5분 이후보다 1 km당 {sp_['5분 이내']['합계'] - sp_['이후']['합계']:.0f} Wh 더 쓰는데, 출발 배터리가 따뜻했던 {season} 트립은 "
-                f"{len(warm)}개뿐이라 예열 효과를 데이터로 나눠 볼 수 없음</div><div class='tpg'>"
-                f"<div><div class='l'>출발 배터리 15°C 이상</div><div class='v'>{len(warm)}<span> / {N_TRIPS[season]}트립</span></div>"
-                f"<div class='s'>{' · '.join(f'{short(a)} {b:.0f}°C' for a, b in zip(warm['트립'], warm['출발 배터리(°C)']))}</div></div>"
-                f"<div><div class='l'>이 트립들의 예측 대비 실제</div><div class='v'>{' · '.join(f'{v:+.0f}' for v in warm['차이(%)'])}<span>%</span></div>"
-                f"<div class='s'>음수 = 예측보다 적게 씀</div></div>"
-                f"<div><div class='l'>출발 5분 소모율</div><div class='v'>{r5(w5):.0f}<span> vs {r5(o5):.0f}</span></div><div class='s'>따뜻한 배터리 vs 나머지 (Wh/km)</div></div></div>"
-                f"<div class='tpa'><b>이후 실험에서 확인할 것</b> · 같은 경로·저온에서 예열 있음/없음을 반복하고 출발 배터리 온도와 실내 온도를 함께 기록해, 출발 5분 소모가 얼마나 줄어드는지 확인</div>"
-                f"<div class='foot'>{len(warm)}트립은 우연일 수 있어 결론이 아닌 가설</div></div>", unsafe_allow_html=True)
-        ex = extra(season)
-        with R.container(key="t2"):
-            if ex:
-                st.markdown(
-                    f"<div class='tpc'><div class='tph'><b>정차 중 부하</b><span class='chip cy'>추가 실험 주제</span></div>"
-                    f"<div class='tpd'>1분 평균 구간으로 묶으면서 정차가 저속 구간에 섞였고, 정차 중에는 이동 거리가 0이라 Wh/km로 나타나지 않음</div><div class='tpg'>"
-                    f"<div><div class='l'>정차 시간 비중</div><div class='v'>{ex['정차비중']:.1f}<span>%</span></div><div class='s'>속도 1 km/h 미만 · 운행 시간 기준</div></div>"
-                    f"<div><div class='l'>정차 중 쓴 에너지</div><div class='v'>{ex['에너지비중']:.1f}<span>%</span></div><div class='s'>전체 에너지 대비 · 그중 냉난방 {ex['냉난방비중']:.0f}%</div></div>"
-                    f"<div><div class='l'>정차 중 평균 소비 전력</div><div class='v'>{ex['전력']:.1f}<span> kW</span></div><div class='s'>{A.HEAT_W[season]} {ex['히터']:.1f} kW 포함</div></div></div>"
-                    f"<div class='tpa'><b>이후 실험에서 확인할 것</b> · 신호가 많은 도심 경로와 적은 경로를 비교하고 정차 중 냉난방을 켜고 꺼서, 정차 부하를 시간당(kW) 지표로 분리</div>"
-                    f"<div class='foot'>초 단위 주행 기록({ex['n']}트립)에서 따로 계산한 값 · 1분 구간 분석에는 포함되지 않음</div></div>", unsafe_allow_html=True)
+                f"<div class='tpc'><div class='tph'><b>정차 중 부하</b><span class='chip cy'>추가 시험 주제</span></div>"
+                f"<div class='tpd'>1분 평균 구간으로 묶으면서 정차가 저속 구간에 섞였고, 정차 중에는 이동 거리가 0이라 Wh/km로 나타나지 않음</div><div class='tpg'>"
+                f"<div><div class='l'>정차 시간 비중</div><div class='v'>{ex['정차비중']:.1f}<span>%</span></div><div class='s'>속도 1 km/h 미만 · 운행 시간 기준</div></div>"
+                f"<div><div class='l'>정차 중 쓴 에너지</div><div class='v'>{ex['에너지비중']:.1f}<span>%</span></div><div class='s'>전체 에너지 대비 · 그중 냉난방 {ex['냉난방비중']:.0f}%</div></div>"
+                f"<div><div class='l'>정차 중 평균 소비 전력</div><div class='v'>{ex['전력']:.1f}<span> kW</span></div><div class='s'>{A.HEAT_W[season]} {ex['히터']:.1f} kW 포함</div></div></div>"
+                f"<div class='tpa'><b>이후 시험에서 확인할 것</b> · 신호가 많은 도심 경로와 적은 경로를 비교하고 정차 중 냉난방을 켜고 꺼서, 정차 부하를 시간당(kW) 지표로 분리</div>"
+                f"<div class='foot'>초 단위 주행 기록({ex['n']}트립)에서 따로 계산한 값 · 1분 구간 분석에는 포함되지 않음</div></div>", unsafe_allow_html=True)
