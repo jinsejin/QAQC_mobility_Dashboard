@@ -164,11 +164,10 @@ def render(season, tag):
         for s_ in [season, other]:
             v = P[s_]
             hshare = v["h"] / v["e"] * 100
-            html += (f"<div class='hsr'><div class='hsn'>{s_}{' (지금 계절)' if s_ == season else ''}</div><div class='hsb' style='height:26px'>"
-                     f"<div style='width:{100 - hshare:.1f}%;background:#8a8f99;color:#fff;font-size:.8rem;padding-left:8px;line-height:26px'>주행 {100 - hshare:.0f}%</div>"
-                     f"<div style='width:{hshare:.1f}%;background:{C_HIGH};position:relative'><span style='position:absolute;right:6px;color:#fff;font-size:.8rem;line-height:26px;white-space:nowrap;font-weight:600'>냉난방 {hshare:.0f}%</span></div></div>"
-                     f"<div class='hsv'>주행 <b>{v['d']:.1f}</b> + 냉난방 <b style='color:{C_HIGH}'>{v['h']:.1f}</b> kWh (냉난방 {hshare:.0f}%)</div>"
-                     f"<div class='hsc'>{v['km']:.0f} km · {v['hr']:.1f}시간 · {v['n']}트립</div></div>")
+            html += (f"<div class='hsr' style='grid-template-columns:150px 1fr 200px'><div class='hsn'>{s_}{' (지금 계절)' if s_ == season else ''}</div>"
+                     f"<div class='hsb' style='height:26px'><div style='width:{100 - hshare:.1f}%;background:#8a8f99'></div>"
+                     f"<div style='width:{hshare:.1f}%;background:{C_HIGH}'></div></div>"
+                     f"<div style='font-size:.9rem'>주행 <b>{100 - hshare:.0f}%</b> · <span style='color:{C_HIGH}'>냉난방 <b>{hshare:.0f}%</b></span></div></div>")
         st.markdown(html + "<div class='foot'>냉난방 = 냉난방 전력 × 시간, 주행 = 배터리 순소비 에너지 − 냉난방 (1분 구간 합, 회생으로 되찾은 에너지는 뺀 값). "
                     "평균 전력 = 에너지 ÷ 주행 시간. 히터 값 오류 트립(A03·A05·A06·A13)은 빼고 계산.</div>", unsafe_allow_html=True)
 
