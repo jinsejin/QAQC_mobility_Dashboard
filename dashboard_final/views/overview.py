@@ -15,7 +15,7 @@ from common import (
 
 def render(season, tag):
     """season = "겨울"/"여름", tag = 여름이면 " (참고)"."""
-    flow_header(0, "정체·오르막 등 소비가 큰 조건과 그중 냉난방이 차지하는 몫을 확인한다. 냉난방과 다른 조건을 비교해 다음 시험에서 냉난방 설정을 세분화할지, 속도·경사 조건을 다양화할지 정한다")
+    flow_header(0, "어떤 조건(정체·오르막 등)에서 소비가 크고, 그중 냉난방이 전체 소비의 몇 %를 차지하는지 확인한다. 이를 보고 다음 시험에서 냉난방 설정을 세분화할지, 속도·경사 조건을 다양화할지 정한다")
     seg = seg_all.copy()
     seg["시간h"] = np.where(seg["평균 속도(km/h)"] > 0.5, seg["이동 거리(km)"] / seg["평균 속도(km/h)"], 1 / 60)
     seg["냉난방Wh"] = seg["냉난방 전력(kW)"] * 1000 * seg["시간h"]
@@ -62,11 +62,7 @@ def render(season, tag):
         nxt = f"<b>{'·'.join(hot0)}</b>: 냉난방 설정 세분화 / 나머지: <b>속도·경사 조건 다양화</b>"
     else:
         nxt = "모든 조건에서 냉난방 몫 20% 미만 → <b>속도·경사 조건 다양화</b> 우선"
-    st.markdown(f"<div class='concl'><div class='cq'>1 km당 소모율이 높은 조건</div><div class='ca'>{top_txt} <span class='cs'>← {season} 전체 평균 {tot_r:.0f} Wh/km보다 높음</span></div>"
-                f"<div class='cq'>그 조건 소비 중 냉난방 비율</div><div class='ca'>{sh_txt} <span class='cs'>← {season} 전체는 {tot_sh:.0f}%</span></div>"
-                f"<div class='cq'>트립 시작 후 처음 5분</div><div class='ca'>{s5[0]:.0f} Wh/km, 그중 냉난방 <b>{s5[1]:.0f}%</b> "
-                f"<span class='cs'>← 5분 이후는 {s_after[0]:.0f} Wh/km, 냉난방 {s_after[1]:.0f}%</span></div>"
-                f"<div class='cn'>다음 시험 → {nxt}</div></div>", unsafe_allow_html=True)
+
 
     # ---- 전력·에너지 (냉난방 값이 있는 1분 구간, 시간 가중) ----
     def pw(s_):
@@ -90,8 +86,19 @@ def render(season, tag):
     CARD = {"출발 구분": "출발 직후 5분", "냉난방": "냉난방", "속도대": "주행 속도", "경사": "경사", "외기온": "출발 기온"}
     VAL = {"출발 후 5분 이내": "5분 이내", "5분 이후": "이후", "30 미만": "정체", "30~60": "중속", "60 이상": "고속"}
     hi_, lo_ = g0.idxmax(), g0.idxmin()
-    kpi(k[3], "소비를 가장 크게 바꾸는 조건", CARD[rng.index[0]], "",
-        f"{VAL.get(hi_, hi_)} {g0.max():.0f} vs {VAL.get(lo_, lo_)} {g0.min():.0f} Wh/km · 2위 {CARD[rng.index[1]]} (차이 {rng.iloc[1]:.0f})")
+    kpi(k[3], "소모율 차이가 가장 큰 조건", CARD[rng.index[0]], "",
+        f"{VAL.get(hi_, hi_)} {g0.max():.0f} / {VAL.get(lo_, lo_)} {g0.min():.0f} Wh/km (차이 {rng.iloc[0]:.0f})")
+
+    # ---- 소비 큰 조건과 그중 냉난방 비율 (표) ----
+    rows_t = [(short_n(n_), r_, h_, "조건") for n_, r_, h_, *_ in big3] + [("출발 직후 5분", s5[0], s5[1], "구간")]
+    body = "".join(
+        f"<tr><td><b>{n_}</b>{' <span class=\'tg2\'>구간</span>' if k_ == '구간' else ''}</td>"
+        f"<td class='num'><b>{r_:.0f}</b></td><td class='num' style='color:{C_HIGH}'>+{r_ - tot_r:.0f}</td>"
+        f"<td class='num'><b style='color:{C_HIGH if h_ >= 20 else '#1f2430'}'>{h_:.0f}%</b></td></tr>" for n_, r_, h_, k_ in rows_t)
+    st.markdown(f"<div class='concl2'><div class='ct'>{season}에 소비가 큰 조건과 그중 냉난방 비율</div>"
+                f"<table class='ctab'><tr><th>조건</th><th>1 km당 소모율 (Wh/km)</th><th>{season} 평균({tot_r:.0f})보다</th><th>그중 냉난방 비율</th></tr>"
+                f"{body}<tr class='avgrow'><td>{season} 전체 평균</td><td class='num'>{tot_r:.0f}</td><td class='num'>-</td><td class='num'>{tot_sh:.0f}%</td></tr></table>"
+                f"<div class='cn'>다음 시험 → {nxt}</div></div>", unsafe_allow_html=True)
 
     # ---- 핵심: 조건별 소모율과 냉난방 몫 (막대 = 주행 회색 + 냉난방 빨강) ----
     st.write("")
