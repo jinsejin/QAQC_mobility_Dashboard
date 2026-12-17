@@ -155,7 +155,7 @@ SPEED_WORD = {"30 미만": "정체", "30~60": "중속", "60 이상": "고속"}
 
 
 S = st.session_state
-NAV = ["1 지난 시험 결과", "2 조건별 소비 예측", "3 예측 벗어난 시험", "4 다음 시험 추천"]
+NAV = ["1 소비 큰 조건·난방 몫", "2 시험 전 소비 예측", "3 확인할 시험 걸러내기", "4 다음 시험 추천"]
 ICON = [":material/analytics:", ":material/bolt:", ":material/monitor_heart:", ":material/checklist:"]
 seg_all = T["구간"]
 
@@ -181,9 +181,9 @@ def go_trip(season_, trip_):   # 1페이지 이탈 알림에서 고른 트립 �
 
 
 # ---- 시험 설계 흐름: 1~3페이지에서 본 것 → 4페이지 다음 시험 추천 ----
-FLOW = [("지난 시험 결과", "어떤 조건이 소비를 크게 바꿨나"),
-        ("조건별 소비 예측", "이 조건으로 시험하면 얼마나 쓰나, 믿을 수 있나"),
-        ("예측 벗어난 시험", "예측과 다르게 나온 시험은 어느 것인가"),
+FLOW = [("소비 큰 조건·난방 몫", "어떤 조건에서 소비가 크고, 그중 난방은 얼마인가"),
+        ("시험 전 소비 예측", "시험하기 전에 소비를 얼마로 가늠할 수 있고, 그 숫자를 믿을 수 있나"),
+        ("확인할 시험 걸러내기", "환경(기온·속도·경사)으로 설명되지 않게 소모율이 다른 시험은 무엇인가"),
         ("다음 시험 추천", "그래서 다음에 무엇을 시험할까")]
 
 
@@ -199,6 +199,6 @@ def handoff(i, items):
     """페이지 맨 아래: 이 페이지에서 4페이지(다음 시험 추천)로 넘어가는 것"""
     with st.container(key=f"handoff_{i}"):
         L, R = st.columns([5, 1.2], vertical_alignment="center")
-        L.markdown("<div class='hof'><b>→ 4 다음 시험 추천으로 넘어가는 것</b>"
+        L.markdown("<div class='hof'><b>→ 다음 시험에 주는 것</b>"
                    + "".join(f"<div>· {md(t)}</div>" for t in items) + "</div>", unsafe_allow_html=True)
         R.button("다음 시험 추천 보기", key=f"hof_btn_{i}", on_click=go_page, args=(NAV[3],), icon=":material/arrow_forward:", type="primary")

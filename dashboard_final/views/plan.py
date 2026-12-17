@@ -90,7 +90,7 @@ TYPES = {   # 유형: (짧은 이름, 색, 바탕색)
     "확인": ("예측 다시 확인", "#c0392b", "#fbe9e7"),
     "채움": ("자료 채우기", "#34568b", "#e6ecf5"),
     "냉난방": ("냉난방 설정 나누기", "#9a6b00", "#fdf1d3"),
-    "재현": ("벗어난 시험 재현", "#6a3d91", "#efe6f6"),
+    "재현": ("환경 외 요인 확인", "#6a3d91", "#efe6f6"),
 }
 
 
@@ -99,7 +99,7 @@ def _chips(parts):
 
 
 def _rows(season, fill, chk, sp, out):
-    """추천 목록: 유형 순서 = 예측 다시 확인 → 자료 채우기 → 냉난방 설정 나누기 → 벗어난 시험 재현"""
+    """추천 목록: 유형 순서 = 예측 다시 확인 → 자료 채우기 → 냉난방 설정 나누기 → 환경 외 요인 확인"""
     rows = []
     for r in chk.head(3).itertuples():
         word = "적게" if r.bias < 0 else "많게"
@@ -123,7 +123,7 @@ def _rows(season, fill, chk, sp, out):
         parts = [f"{short(r['트립'])} 경로", f"기온 {r['외기온(°C)']:.0f}°C", f"평균 {r['평균 속도(km/h)']:.0f} km/h"]
         word = "많이" if r["차이(%)"] > 0 else "적게"
         rows.append(dict(type="재현", parts=parts, key=None, how=act,
-                         check=f"예측보다 {abs(r['차이(%)']):.0f}% {word} 쓴 차이가 다시 나오는지 (재현되면 차량·설정 점검)",
+                         check=f"예측보다 {abs(r['차이(%)']):.0f}% {word} 씀 → 먼저 기록(설정·차량 상태·센서) 대조, 재시험에서도 나오는지 확인. 기록 오류면 계획 근거에서 제외",
                          now=f"{r['거리(km)']:.1f} km · {r['시간(분)']:.0f}분 1회"))
     return rows
 
@@ -141,13 +141,13 @@ def render(season, tag):
     fill, n0, nlow, nall, chk, sp, mins, best = plan(season)
     mg = T["관리도"][T["관리도"]["계절"] == season]
     out = mg[mg["판정"] != "정상"].assign(_o=lambda d: d["판정"].map({"이상": 0, "주의": 1})).sort_values("_o")
-    flow_header(3, "1~3페이지에서 본 결과를 근거로, 다음 시험에서 달릴 조건과 확인할 것을 정해요"
+    flow_header(3, "① 소비 큰 조건·난방 몫 ② 시험 전 예측과 신뢰도 ③ 걸러낸 시험을 모아, 다음 시험에서 달릴 조건과 확인할 것을 정해요"
                 + (" · 여름은 모델이 기준선보다 6%만 나아서 참고용" if season == "여름" else ""))
     rows = _rows(season, fill, chk, sp, out)
 
     # ---- 유형별 개수 ----
     cnt = {"확인": len(chk), "채움": len(fill), "냉난방": len(sp), "재현": len(out)}
-    src = {"확인": "2페이지 예측 근거", "채움": "1·2페이지 구간 수", "냉난방": "2페이지 소모 에너지 구성비", "재현": "3페이지 관리도"}
+    src = {"확인": "2페이지 예측 근거", "채움": "1·2페이지 구간 수", "냉난방": "2페이지 소모 에너지 구성비", "재현": "3페이지 걸러낸 시험"}
     k = st.columns(4)
     for col, t_ in zip(k, TYPES):
         nm, c_, bg = TYPES[t_]
@@ -187,7 +187,7 @@ def render(season, tag):
             ("자료 채우기", f"두 조건을 겹친 칸의 지난 시험 자료가 {N_HI}구간·{T_HI}트립(믿을 수 있는 기준) 미만. "
              f"네 조건 조합 기준으로는 {nall}개 중 {nlow}개가 미만, {n0}개는 자료 없음"),
             ("냉난방 설정 나누기", f"냉난방 에너지(kW × 1분) ÷ 전체 에너지 ≥ {SHARE_LIM:.0f}%. 출발 후 분별 냉난방 몫: {first}"),
-            ("벗어난 시험 재현", "3페이지 관리도에서 예측 대비 차이가 평소의 ±2σ(주의)·±3σ(이탈) 밖인 시험")]
+            ("환경 외 요인 확인", "3페이지에서 기온·속도·경사를 반영한 예측과 실제 차이가 평소의 ±2σ(주의)·±3σ(이탈) 밖인 시험. 원인을 단정하지 않고 기록 대조·재시험으로 확인할 대상")]
     st.markdown("<div class='crit'><b>추천 기준</b>" + "".join(
         f"<div><span class='tg' style='color:{TYPES[t_][1]};background:{TYPES[t_][2]}'>{n_}</span> {md(d_)}</div>"
         for t_, (n_, d_) in zip(TYPES, crit)) + f"<div class='foot'>고장 기록이 없어 '이상'이라 단정하지 않고 '다시 확인할 대상'으로 봐요.{tag}</div></div>",

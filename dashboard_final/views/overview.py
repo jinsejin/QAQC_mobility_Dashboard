@@ -14,7 +14,7 @@ from common import (
 
 def render(season, tag):
     """season = "겨울"/"여름", tag = 여름이면 " (참고)"."""
-    flow_header(0, "지난 시험의 실제 소모율과 예측 오차를 보고, 소비를 크게 바꾼 조건을 찾아요")
+    flow_header(0, "정체·오르막·출발 직후처럼 소비가 큰 조건을 찾고, 그중 난방(냉난방)이 전체 소비의 몇 %인지 봐요. 난방과 다른 조건을 비교해야 다음 시험에서 난방 설정을 더 잘게 나눌지, 속도·경사 조건을 더 다양하게 달릴지 정할 수 있어요")
     seg = seg_all.copy()
     seg["시간h"] = np.where(seg["평균 속도(km/h)"] > 0.5, seg["이동 거리(km)"] / seg["평균 속도(km/h)"], 1 / 60)
     seg["냉난방Wh"] = seg["냉난방 전력(kW)"] * 1000 * seg["시간h"]
@@ -34,7 +34,7 @@ def render(season, tag):
     # ---- 핵심 숫자 4개: 평균 소모율 → 난방 비중 → 예측 오차 → 이탈 트립 수 ----
     k = st.columns(4)
     kpi(k[0], "평균 소모율 (실측)", f"{a_s:.0f}", "Wh/km",
-        f"{other}({a_o:.0f})보다 1 km당 {abs(a_s / a_o - 1) * 100:.0f}% {'더 씀' if a_s > a_o else '덜 씀'}")
+        f"{other} {a_o:.0f}의 약 {a_s / a_o:.1f}배 (우리 시험 데이터 기준)")
     kpi(k[1], "냉난방 비중", f"{sh[season]:.1f}", "%", f"전체 소모 에너지 중 · {other} {sh[other]:.1f}%")
     kpi(k[2], "예측 오차 (모델 전체)", f"{m_['트립 MAPE']:.1f}", "%",
         f"트립 평균 오차율 · 계절 평균만 쓰면 {b_['트립 MAPE']:.1f}%")
@@ -160,5 +160,7 @@ def render(season, tag):
     st.markdown(f"<div class='foot' style='margin-top:14px'>소모율(Wh/km) = 배터리 전압 × 전류로 구한 순소비 에너지 ÷ 이동 거리 (회생으로 되찾은 에너지를 뺀 순소비, 1분 구간을 합산). "
                 f"SoC 1%p = {WH:.0f} Wh. 사용 데이터: {seg_all['트립'].nunique()}트립 (겨울 {N_TRIPS['겨울']} · 여름 {N_TRIPS['여름']}), "
                 f"1분 구간 {len(seg_all):,}개. 예측 오차는 트립 하나씩 빼고 검증한 값이에요.</div>", unsafe_allow_html=True)
-    handoff(0, ["소비를 크게 바꾼 조건(냉난방 단계·속도·출발 후 5분) → 4페이지 ③ 냉난방 설정을 나눠 시험할 조건",
-                "구간·트립 수가 적은 조건 → 4페이지 ① 자료가 부족한 조건"])
+    big = sh[season] >= 20
+    handoff(0, [(f"{season} 난방(냉난방) 몫 {sh[season]:.0f}% → 20% 이상이라 **냉난방 설정을 더 잘게 나눠 시험** (4페이지 '냉난방 설정 나누기')" if big else
+                 f"{season} 냉난방 몫 {sh[season]:.0f}% → 20% 미만이라 냉난방보다 **속도·경사 조건을 더 다양하게 시험** (4페이지 '자료 채우기')"),
+                "구간·트립 수가 적은 조건 → 직접 달려서 채울 조건 (4페이지 '자료 채우기')"])
