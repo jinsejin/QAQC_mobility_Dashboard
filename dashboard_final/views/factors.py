@@ -31,7 +31,9 @@ def render(season, tag):
         from views import simulate
         simulate.render(season, tag)
         return
-    f = st.segmented_control("요인", A.FACTORS, key="factor", required=True, label_visibility="collapsed")
+    with st.container(key="factorrow", horizontal=True, vertical_alignment="center"):   # 하위 선택: 이름표 + 작은 알약 버튼
+        st.markdown("<span class='fsl'>요인 선택</span>", unsafe_allow_html=True, width="content")
+        f = st.segmented_control("요인", A.FACTORS, key="factor", required=True, label_visibility="collapsed")
     t = lv[lv["요인"] == f].reset_index(drop=True)
     rk = A.ranking(season).set_index("요인").loc[f]
     inter = A.interactions(season)
@@ -50,11 +52,11 @@ def render(season, tag):
     cols = st.columns(len(t))
     for c, (_, r) in zip(cols, t.iterrows()):
         top = "#7aa0d8" if r["기준"] else (C_HIGH if (r["효과"] > 5 and r["일치"]) else ("#7aa0d8" if (r["효과"] < -5 and r["일치"]) else "#c9ccd6"))
-        eff = "기준 (0)" if r["기준"] else (f"{r['효과']:+.0f} Wh/km" + ("" if r["일치"] else " · 방향 불확실"))
+        eff = "기준 (0)" if r["기준"] else (("±0" if abs(r["효과"]) < 0.5 else f"{r['효과']:+.0f}") + " Wh/km" + ("" if r["일치"] else " · 방향 불확실"))
         c.markdown(f"<div class='lvc' style='border-top:4px solid {top}'><div class='lvh'><b>{r['이름']}</b>{badge(r)}</div>"
                    f"<div class='lvg'><div><div class='l'>실측 평균</div><div class='v'>{r['실측']:.0f}<span>Wh/km</span></div>"
                    f"<div class='s' style='color:{C_HIGH if r['대비%'] > 5 else '#555'}'>계절 평균 대비 {r['대비%']:+.0f}%</div></div>"
-                   f"<div><div class='l'>조건을 맞춘 평균</div><div class='v'>{r['맞춘']:.0f}<span>Wh/km</span></div><div class='s'>다른 요인 구성을 맞춤</div></div></div>"
+                   f"<div><div class='l'>조건을 맞춘 평균</div><div class='v'>{r['맞춘']:.0f}<span>Wh/km</span></div><div class='s'>다른 요인 구성을 계절 전체와 같게 맞춤</div></div></div>"
                    f"<div class='lvt'><div><span>모델 효과 (다른 조건 고정)</span><b>{eff}</b></div>"
                    f"<div><span>학습 표본</span><span>{r['구간']}구간 · {r['트립']}트립</span></div>"
                    f"<div><span>평균 속도 · {A.HEAT_W[season]} · 외기온</span><span>{r['속도']:.0f} km/h · {r['냉난방kW']:.2f} kW · {r['외기온']:.1f}°C</span></div></div></div>",

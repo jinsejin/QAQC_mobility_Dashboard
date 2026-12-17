@@ -6,15 +6,14 @@ import streamlit as st
 from plotly.subplots import make_subplots
 
 import analysis as A
-from common import C_HIGH, N_TRIPS, NAV, S, T, TEMP_LABEL, box_title, layout, short
+from common import C_HIGH, C_HVAC, N_TRIPS, NAV, S, T, TEMP_LABEL, box_title, gap_text, judge, layout, short
 
 YEL, GREY, NAVY = "#e0a100", "#c8cbd6", "#4a6896"
 
 
 def chip(r):
-    up = r["차이(%)"] > 0
     cls = "cr" if r["판정"] == "이상" else "cy"
-    return f"<span class='chip {cls}'>{r['판정']} · 예측 {'↑' if up else '↓'} {abs(r['차이(%)']):.1f}%</span>"
+    return f"<span class='chip {cls}'>{judge(r['판정'])} · {gap_text(r['차이(%)'])}</span>"
 
 
 def go_design(i):
@@ -103,7 +102,7 @@ def render(season, tag):
         hi_e = ds[ds["에너지 판정"] == "많이 씀"]
         soc = ds[ds["SoC 판정"] == "빨리 줄어듦"]
         k = st.columns(3)
-        chips = "".join(f"<span class='chip {'cr' if r['판정'] == '이상' else 'cy'}'>{short(r['트립'])} {r['판정']}</span>" for _, r in out.iterrows())
+        chips = "".join(f"<span class='chip {'cr' if r['판정'] == '이상' else 'cy'}'>{short(r['트립'])} {judge(r['판정'])}</span>" for _, r in out.iterrows())
         k[0].markdown(f"<div class='kpi2' style='border-left:4px solid {C_HIGH}'><div class='lab'>이탈 트립</div><div class='big'>{len(out)}<span class='unit'>/ {N_TRIPS[season]}</span> {chips}</div></div>",
                       unsafe_allow_html=True)
         k[1].markdown(f"<div class='kpi2'><div class='lab'>에너지를 많이 쓴 1분 구간</div><div class='big'>{len(hi_e)}<span class='unit'>/ {len(ds)} · {len(hi_e) / len(ds) * 100:.1f}%</span></div></div>",
@@ -117,7 +116,7 @@ def render(season, tag):
         c0, sg = mg["중심선"].iloc[0], mg["시그마"].iloc[0]
         with st.container(border=True, key="ccbox"):
             box_title(st, "트립별 예측 대비 실제 소모 (%)", f"<span class='sq' style='background:#a9adb8;border-radius:50%'></span>정상 "
-                      f"<span class='sq' style='background:{C_HIGH};border-radius:50%'></span>예측 ↑ <span class='sq' style='background:{NAVY};border-radius:50%'></span>예측 ↓")
+                      f"<span class='sq' style='background:{C_HIGH};border-radius:50%'></span>예측보다 많이 씀 <span class='sq' style='background:{NAVY};border-radius:50%'></span>예측보다 적게 씀")
             fig = go.Figure()
             for a_, b_, c_ in [(c0 + 2 * sg, c0 + 4 * sg, "rgba(210,60,60,.08)"), (c0 - 4 * sg, c0 - 2 * sg, "rgba(74,104,150,.08)")]:
                 fig.add_hrect(y0=a_, y1=b_, fillcolor=c_, line_width=0)
@@ -136,17 +135,17 @@ def render(season, tag):
                 hollow = r["판정"] != "이상"
                 fig.add_scatter(x=[i], y=[r["차이(%)"]], mode="markers+text", text=[f"{short(r['트립'])} {r['차이(%)']:+.1f}%"], textposition="middle right",
                                 marker=dict(size=14 if r["판정"] == "이상" else 11, color="white" if hollow else col, line=dict(color=col if r["판정"] != "정상" else NAVY, width=2.5)),
-                                hovertemplate=f"{r['트립']}: %{{y:+.1f}}% · {r['판정']}<extra></extra>", showlegend=False)
+                                hovertemplate=f"{r['트립']}: %{{y:+.1f}}% · {judge(r['판정'])}<extra></extra>", showlegend=False)
             layout(fig, 330, margin=dict(l=10, r=10, t=10, b=10))
             fig.update_xaxes(visible=False)
             fig.update_yaxes(tickvals=[c0 - 3 * sg, c0 - 2 * sg, c0, c0 + 2 * sg, c0 + 3 * sg], ticktext=["−3σ", "−2σ", "평균", "+2σ", "+3σ"],
                              range=[c0 - 4 * sg, c0 + 4 * sg], showgrid=False)
             st.plotly_chart(fig, width="stretch", key=f"cc_{season}", config={"displayModeBar": False})
-            st.markdown("<div class='foot'>판정 기준: 평균 ±2σ 초과 = 주의 / ±3σ 초과 = 이상 (σ = 표준편차) · 속이 빈 원 = 주의 또는 경계 근처</div>", unsafe_allow_html=True)
+            st.markdown("<div class='foot'>세로축 = 예측 대비 실제 소모 차이(%) · 판정 기준: 평균 ±2σ 초과 = 주의 / ±3σ 초과 = 크게 이탈 (σ = 표준편차) · 속이 빈 원 = 주의 또는 경계 근처</div>", unsafe_allow_html=True)
 
         trips = list(out["트립"]) + [t_ for t_ in mg.loc[mg["경계 근처"] == "예", "트립"] if t_ not in set(out["트립"])] + \
             sorted(t_ for t_ in mg["트립"] if t_ not in set(out["트립"]) and t_ not in set(mg.loc[mg["경계 근처"] == "예", "트립"]))
-        lab = {t_: f"{t_} · {mg.set_index('트립').loc[t_, '판정']}" for t_ in trips}
+        lab = {t_: f"{t_} · {judge(mg.set_index('트립').loc[t_, '판정'])}" for t_ in trips}
         with st.container(border=True, key="tdhead"):
             L, R = st.columns([5, 1.3], vertical_alignment="center")
             trip = R.selectbox("트립", trips, format_func=lambda x: lab[x], key=f"trip_{season}", label_visibility="collapsed")
@@ -164,7 +163,7 @@ def render(season, tag):
             box_title(st, "1분 단위 흐름", f"<span class='sq' style='background:{GREY}'></span>실제 소모율 <span class='ln'></span>예측 "
                       f"<span class='sq' style='background:{C_HIGH}'></span>에너지 많이 씀 <span class='sq' style='background:{YEL}'></span>SoC 빨리 줄어듦")
             fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.1, row_heights=[0.6, 0.4], specs=[[{}], [{"secondary_y": True}]],
-                                subplot_titles=("소모율 (Wh/km)", "속도 (km/h, 왼쪽) · 냉난방 (kW, 오른쪽)"))
+                                subplot_titles=("소모율 (Wh/km)", "속도 (km/h, 왼쪽 회색 막대) · 냉난방 (kW, 오른쪽 초록 선)"))
             col = [C_HIGH if e == "많이 씀" else (YEL if s_ == "빨리 줄어듦" else GREY) for e, s_ in zip(tg["에너지 판정"], tg["SoC 판정"])]
             y = tg["실제 소모율"].clip(upper=500)
             fig.add_bar(x=tg["구간번호"], y=y, marker_color=col, row=1, col=1, hovertemplate="%{x}분: %{customdata:.0f} Wh/km<extra></extra>",
@@ -172,11 +171,12 @@ def render(season, tag):
             fig.add_scatter(x=tg["구간번호"], y=tg["교차검증 예측 소모율"], mode="lines", line=dict(color="#1f2430", width=2), row=1, col=1,
                             hovertemplate="예측 %{y:.0f}<extra></extra>")
             fig.add_bar(x=tg["구간번호"], y=tg["평균 속도(km/h)"], marker_color="#d5d8e0", row=2, col=1, hovertemplate="속도 %{y:.0f} km/h<extra></extra>")
-            fig.add_scatter(x=tg["구간번호"], y=tg["냉난방 전력(kW)"], mode="lines", line=dict(color="#2f6fd0", width=2), row=2, col=1, secondary_y=True,
+            fig.add_scatter(x=tg["구간번호"], y=tg["냉난방 전력(kW)"], mode="lines+markers", line=dict(color=C_HVAC, width=2), marker=dict(size=4), row=2, col=1, secondary_y=True,
                             hovertemplate="냉난방 %{y:.2f} kW<extra></extra>")
             layout(fig, 470, showlegend=False, bargap=0.25)
             fig.update_xaxes(ticksuffix="분", showgrid=False)
-            fig.update_yaxes(range=[0, max(6, tg["냉난방 전력(kW)"].max() * 1.2)], row=2, col=1, secondary_y=True, showgrid=False)
+            fig.update_yaxes(range=[0, max(6, tg["냉난방 전력(kW)"].max() * 1.2)], dtick=2, row=2, col=1, secondary_y=True, showgrid=False)
+            fig.update_yaxes(rangemode="tozero", row=2, col=1, secondary_y=False)
             fig.update_annotations(font_size=12, font_color="#555", x=0, xanchor="left")
             st.plotly_chart(fig, width="stretch", key=f"flow_{trip}", config={"displayModeBar": False})
             st.markdown(f"<div class='foot'>{len(tg)}구간 · 두 그래프의 가로축(분)은 같음 · 500 위는 잘라 표시</div>", unsafe_allow_html=True)
@@ -195,7 +195,7 @@ def render(season, tag):
                 red = side != "none" and (z >= 1.5 or (side == "both" and z <= -1.5))
                 if red:
                     hits.append(f"{c} {rr[c]:.{dg}f}{u} (평균 {ss[c].mean():.{dg}f}{u})")
-                h += (f"<tr><td>{c}</td><td style='{'color:#b3261e;font-weight:700' if red else ''}'>{rr[c]:.{dg}f} {u}</td>"
+                h += (f"<tr><td>{c}{' (거리 대비)' if u == '%' else ''}</td><td style='{'color:#b3261e;font-weight:700' if red else ''}'>{rr[c]:.{dg}f} {u}</td>"
                       f"<td>{ss[c].mean():.{dg}f} {u}</td></tr>")
             h += "</table><div class='foot' style='font-size:.85rem;color:#444'>" + (
                 "계절 평균과 크게 다른 조건: " + ", ".join(hits) if hits else "계절 평균과 크게 다른 조건이 없음 → 기록 대조·재시험으로 확인할 대상") + "</div>"
@@ -214,12 +214,12 @@ def render(season, tag):
         with L.container(key="t1"):
             st.markdown(
                 f"<div class='tpc'><div class='tph'><b>사전 예열 (출발 전 컨디셔닝)</b><span class='chip cy'>추가 실험 주제</span></div>"
-                f"<div class='tpd'>출발 5분이 1 km당 {sp_['5분 이내']['합계'] - sp_['이후']['합계']:.0f} Wh 더 쓰는데, 출발 배터리가 따뜻했던 {season} 트립은 "
+                f"<div class='tpd'>출발 5분 구간이 5분 이후보다 1 km당 {sp_['5분 이내']['합계'] - sp_['이후']['합계']:.0f} Wh 더 쓰는데, 출발 배터리가 따뜻했던 {season} 트립은 "
                 f"{len(warm)}개뿐이라 예열 효과를 데이터로 나눠 볼 수 없음</div><div class='tpg'>"
                 f"<div><div class='l'>출발 배터리 15°C 이상</div><div class='v'>{len(warm)}<span> / {N_TRIPS[season]}트립</span></div>"
                 f"<div class='s'>{' · '.join(f'{short(a)} {b:.0f}°C' for a, b in zip(warm['트립'], warm['출발 배터리(°C)']))}</div></div>"
-                f"<div><div class='l'>이 트립들의 예측 대비</div><div class='v'>{' · '.join(('↓' if v < 0 else '↑') + f'{abs(v):.0f}' for v in warm['차이(%)'])}<span>%</span></div>"
-                f"<div class='s'>관리도에서의 위치</div></div>"
+                f"<div><div class='l'>이 트립들의 예측 대비 실제</div><div class='v'>{' · '.join(f'{v:+.0f}' for v in warm['차이(%)'])}<span>%</span></div>"
+                f"<div class='s'>음수 = 예측보다 적게 씀</div></div>"
                 f"<div><div class='l'>출발 5분 소모율</div><div class='v'>{r5(w5):.0f}<span> vs {r5(o5):.0f}</span></div><div class='s'>따뜻한 배터리 vs 나머지 (Wh/km)</div></div></div>"
                 f"<div class='tpa'><b>이후 실험에서 확인할 것</b> · 같은 경로·저온에서 예열 있음/없음을 반복하고 출발 배터리 온도와 실내 온도를 함께 기록해, 출발 5분 소모가 얼마나 줄어드는지 확인</div>"
                 f"<div class='foot'>{len(warm)}트립은 우연일 수 있어 결론이 아닌 가설</div></div>", unsafe_allow_html=True)
@@ -230,7 +230,7 @@ def render(season, tag):
                     f"<div class='tpc'><div class='tph'><b>정차 중 부하</b><span class='chip cy'>추가 실험 주제</span></div>"
                     f"<div class='tpd'>1분 평균 구간으로 묶으면서 정차가 저속 구간에 섞였고, 정차 중에는 이동 거리가 0이라 Wh/km로 나타나지 않음</div><div class='tpg'>"
                     f"<div><div class='l'>정차 시간 비중</div><div class='v'>{ex['정차비중']:.1f}<span>%</span></div><div class='s'>속도 1 km/h 미만 · 운행 시간 기준</div></div>"
-                    f"<div><div class='l'>정차 중 쓴 에너지</div><div class='v'>{ex['에너지비중']:.1f}<span>%</span></div><div class='s'>그중 냉난방 {ex['냉난방비중']:.0f}%</div></div>"
+                    f"<div><div class='l'>정차 중 쓴 에너지</div><div class='v'>{ex['에너지비중']:.1f}<span>%</span></div><div class='s'>전체 에너지 대비 · 그중 냉난방 {ex['냉난방비중']:.0f}%</div></div>"
                     f"<div><div class='l'>정차 중 평균 소비 전력</div><div class='v'>{ex['전력']:.1f}<span> kW</span></div><div class='s'>{A.HEAT_W[season]} {ex['히터']:.1f} kW 포함</div></div></div>"
                     f"<div class='tpa'><b>이후 실험에서 확인할 것</b> · 신호가 많은 도심 경로와 적은 경로를 비교하고 정차 중 냉난방을 켜고 꺼서, 정차 부하를 시간당(kW) 지표로 분리</div>"
                     f"<div class='foot'>초 단위 주행 기록({ex['n']}트립)에서 따로 계산한 값 · 1분 구간 분석에는 포함되지 않음</div></div>", unsafe_allow_html=True)

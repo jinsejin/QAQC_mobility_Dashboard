@@ -3,7 +3,7 @@ import pandas as pd
 import streamlit as st
 
 import analysis as A
-from common import C_HIGH, NAV, S, T, TEMP_LABEL, short
+from common import C_HIGH, NAV, S, T, TEMP_LABEL, gap_text, judge, short
 
 
 def go(p, f=None, g=None):
@@ -19,7 +19,7 @@ def go(p, f=None, g=None):
 def nice(season, key):
     """모델 항목 이름 → 화면 이름"""
     if key == "출발 후 5분 이내":
-        return "출발 후 5분 이내"
+        return "출발 5분 구간"
     if " × " in key:
         a, b = key.split(" × ")
         return f"{A.label(season, '속도', a.split('=')[1], False)} × {A.HEAT_W[season]} {b.split('=')[1].split(' (')[0]} (겹칠 때)"
@@ -61,7 +61,7 @@ def render(season, tag):
 
     c = st.columns(3)
     with c[0].container(border=True, key="dc1"):
-        st.markdown(f"<div class='dch'><b>확인된 조건 (2번 요인 분석)</b></div><div class='dcs'>{season} · 다른 조건 고정 시 효과 (Wh/km), 교차검증 5묶음 방향 일치</div>"
+        st.markdown(f"<div class='dch'><b>확인된 조건·구간 (2번 요인 분석)</b></div><div class='dcs'>{season} · 다른 조건 고정 시 효과 (Wh/km), 교차검증 5묶음 방향 일치</div>"
                     + "".join(f"<div class='dcr'><span>{nice(season, k)}</span><b style='color:{C_HIGH if v > 0 else '#2f5a9e'}'>{v:+.0f}</b></div>" for k, v in conf[:7])
                     + (f"<div class='foot'>방향이 불확실한 조건: {', '.join(unsure)}</div>" if unsure else ""), unsafe_allow_html=True)
         st.button("2번 보기 ›", key="d_go2", on_click=go, args=(NAV[1],), type="tertiary")
@@ -79,7 +79,7 @@ def render(season, tag):
     sl = []
     for _, r in out.iterrows():
         cs = A.causes(r["트립"])
-        sl.append(f"{r['트립']} {r['판정']} (예측 {'↑' if r['차이(%)'] > 0 else '↓'} {abs(r['차이(%)']):.1f}%): "
+        sl.append(f"{r['트립']} {judge(r['판정'])} ({gap_text(r['차이(%)'])}): "
                   + ("환경 요인으로 설명됨 · " + ", ".join(f"{a} ({b})" for a, b, _ in cs) if cs else "환경 외 요인 의심 → 기록 대조·재시험"))
     if len(soc):
         sl.append(f"SoC가 빨리 줄어든 1분 구간 {len(soc)}개" + (" · 모두 고속 (저온 고전류에서 전압 강하)" if (soc["속도대"] == "60 이상").all() else ""))
@@ -100,10 +100,10 @@ def render(season, tag):
     rows = [
         ("사전 컨디셔닝 비교", "비교 시험 · 3번 ④ 후속", "출발 전 예열로 출발 직후 냉난방 부담이 얼마나 줄어드는지 확인",
          f"같은 경로 · {TEMP_LABEL[cold]} · 출발 전 예열 있음/없음 각 5회 이상 · 출발 배터리 온도 기록",
-         f"출발 5분 효과 {ce('출발 후 5분 이내'):+.0f} Wh/km · 냉난방 에너지의 {conc:.0f}%가 출발 5분 · 출발 배터리가 따뜻했던 "
+         f"출발 5분 구간 효과 {ce('출발 후 5분 이내'):+.0f} Wh/km · 냉난방 에너지의 {conc:.0f}%가 출발 5분 구간 · 출발 배터리가 따뜻했던 "
          + "·".join(f"{short(a)}({b:.0f}°C)" for a, b in zip(warm['트립'], warm['출발 배터리(°C)'])) + "이 예측보다 적게 씀", "높음"),
-        (f"저온 · 정체 · 고{'난' if season == '겨울' else '냉'}방 반복 측정", "보강 시험", f"정체와 {'난' if season == '겨울' else '냉'}방이 겹칠 때의 효과를 기온 단계별로 확정",
-         f"{' 와 '.join(TEMP_LABEL[t] for t in A.order(season, '출발 기온')[:2])} · 30 km/h 미만 시가지 · {A.HEAT_W[season]} 높음 · 단계별 30구간 · 5트립 이상",
+        (f"{'저온' if season == '겨울' else '고온'} · 정체 · 냉난방 높음 반복 측정", "보강 시험", "정체와 냉난방 높음이 겹칠 때의 효과를 기온 단계별로 확정",
+         f"{' · '.join(TEMP_LABEL[t] for t in (A.order(season, '출발 기온')[:2] if season == '겨울' else A.order(season, '출발 기온')[1:]))} · 30 km/h 미만 시가지 · {A.HEAT_W[season]} 높음 · 단계별 30구간 · 5트립 이상",
          f"정체 × {A.HEAT_W[season]} 높음 {inter_hi:+.0f} Wh/km · 실측 {jam_hi_v:.0f} Wh/km ({season} 평균의 {jam_hi_v / avg:.1f}배)", "높음"),
         ("경사 구간 보강", "보강 시험", "오르막 · 내리막 효과를 기온 · 속도대별로 분리",
          "±0.7% 넘는 경사가 긴 경로 · 정체 · 중속 · 고속 각각 반복",
@@ -117,7 +117,7 @@ def render(season, tag):
          "신호가 많은 도심 경로 vs 적은 경로 · 정차 중 냉난방 켜고 끄기", f"정차 시간 비중 {ex:.1f}% · 1분 구간 분석에서 빠짐" if ex is not None else "정차 구간이 1분 평균에 섞임", "중간"),
         ("이탈 트립 재시험", "확인 시험 · 3번 ②", "예측에서 크게 벗어난 트립이 환경 때문인지 다른 요인 때문인지 확인",
          ", ".join(out["트립"]) + " 경로·조건 재주행 · 기록 대조" if len(out) else "해당 없음",
-         " · ".join(f"{short(r['트립'])} {r['판정']} {r['차이(%)']:+.0f}%" for _, r in out.iterrows()) or "이탈 없음", "낮음"),
+         " · ".join(f"{short(r['트립'])} {judge(r['판정'])} (예측 대비 {r['차이(%)']:+.0f}%)" for _, r in out.iterrows()) or "이탈 없음", "낮음"),
     ]
     pr = {"높음": "cr", "중간": "cy", "낮음": "cg"}
     h = ("<div class='bt'><span>추가 실험 설계 요약</span><span class='btr'>우선순위: 영향 크기와 현재 표본 부족 정도를 함께 고려</span></div>"

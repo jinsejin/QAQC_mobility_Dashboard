@@ -1,4 +1,4 @@
-# 1 전체 요약: 어디서 에너지를 더 쓰나 (핵심 숫자 4개 · 출발 5분 vs 이후 · 냉난방 전력 선 · 요인별 영향 크기)
+# 1 전체 요약: 2019 시제품 주행 시험에서 어떤 조건이 에너지를 더 썼나 (핵심 숫자 4개 · 출발 5분 vs 이후 · 냉난방 전력 선 · 요인별 영향 크기)
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -6,6 +6,33 @@ import analysis as A
 from common import C_HIGH, N_TRIPS, NAV, S, box_title, layout
 
 GREY, LIGHT = "#8a8f99", "#e88a8a"
+
+
+def heat_fig(season, h):
+    """출발 후 경과 분별 냉난방 전력 선 그래프 (1페이지·2페이지 에너지 예측 공통).
+    선 = 경과 분별 1분 구간 평균 (5트립 이상인 분만), 아래 문구 = 출발 5분 / 이후 1분 구간 평균"""
+    other = "여름" if season == "겨울" else "겨울"
+    hm = A.heat_by_minute()
+    fig = go.Figure()
+    fig.add_vrect(x0=0.5, x1=5.5, fillcolor=C_HIGH, opacity=0.08, line_width=0,   # 1~5분 칸 전체를 덮음
+                  annotation_text="출발 5분", annotation_position="top left", annotation_font_color=C_HIGH)
+    ymax = 0
+    for se in [other, season]:
+        m, n, _ = hm[se]
+        me = se == season
+        m = m[m.index <= 20]
+        ymax = max(ymax, m["kw"].max())
+        fig.add_scatter(x=m.index, y=m["kw"], mode="lines+markers", name=f"{se} {n}트립", marker=dict(size=4 if me else 3),
+                        line=dict(color=C_HIGH if me else "#b9bcc6", width=3 if me else 1.6),
+                        hovertemplate=f"{se} %{{x}}분: %{{y:.2f}} kW<extra></extra>")
+    layout(fig, h, margin=dict(l=10, r=10, t=28, b=10), legend=dict(orientation="h", y=1.02, yanchor="bottom", x=1, xanchor="right", traceorder="reversed"))
+    fig.update_xaxes(range=[0.5, 20.5], tickvals=[1, 5, 10, 15, 20], ticktext=["1", "5", "10", "15", "20분"], showgrid=False,
+                     title_text="출발 후 경과 시간 (분)", title_font_size=11)
+    fig.update_yaxes(range=[0, ymax * 1.15], griddash="dot", title_text="냉난방 전력 (kW)", title_font_size=11)
+    d = A.seg()
+    g = d[d["계절"] == season]
+    f5, af = g.loc[g["구간번호"] <= 5, "냉난방 전력(kW)"].mean(), g.loc[g["구간번호"] > 5, "냉난방 전력(kW)"].mean()
+    return fig, f5, af
 
 
 def go_factor(f):
@@ -24,7 +51,7 @@ def render(season, tag):
     out = A.outliers(season)
     n_seg = (A.seg()["계절"] == season).sum()
 
-    st.markdown(f"<div class='pgh'><span class='pgt'>전체 요약: 어디서 에너지를 더 쓰나</span>"
+    st.markdown(f"<div class='pgh'><span class='pgt'>2019 시제품 주행 시험 요약: 어떤 조건에서 에너지를 더 썼나</span>"
                 f"<span class='pgr'>{season} · {N_TRIPS[season]}트립 · 1분 구간 {n_seg}개</span></div>", unsafe_allow_html=True)
 
     # ---- 핵심 숫자 4개 ----
@@ -32,18 +59,18 @@ def render(season, tag):
     more = (avg / avg_o - 1) * 100
     k[0].markdown(f"<div class='kpi2'><div class='lab'>평균 소모율 (실측)</div><div class='big'>{avg:.0f}<span class='unit'>Wh/km</span></div>"
                   f"<div class='sub'>{other}({avg_o:.0f})보다 1 km당 {abs(more):.0f}% {'더' if more > 0 else '덜'} 씀</div></div>", unsafe_allow_html=True)
-    k[1].markdown(f"<div class='kpi2'><div class='lab'>냉난방 에너지 비중</div><div class='big'>{share:.1f}<span class='unit'>%</span></div>"
-                  f"<div class='sub'>그중 {conc:.0f}%가 출발 5분에 집중</div></div>", unsafe_allow_html=True)
+    k[1].markdown(f"<div class='kpi2'><div class='lab'>냉난방 에너지 비중 (전체 소모 대비)</div><div class='big'>{share:.1f}<span class='unit'>%</span></div>"
+                  f"<div class='sub'>냉난방 에너지의 {conc:.0f}%가 출발 5분 구간에 집중</div></div>", unsafe_allow_html=True)
     rc = rk[rk["요인"] != "출발 후 시간"].reset_index(drop=True)   # 출발 후 시간은 조건이 아니라 구간이라 카드에서는 뺌
     r0, r1 = rc.iloc[0], rc.iloc[1]
     with k[2].container(key="kf"):
         st.markdown(f"<div class='kpi2'><div class='lab'>가장 영향이 큰 요인 (주행 조건)</div><div class='big'>{r0['요인']}<span class='unit'>+{r0['차이']:.0f} Wh/km</span></div>"
-                    f"<div class='sub'>조건을 맞춘 최대 차이 · 다음은 {r1['요인']} +{r1['차이']:.0f}</div></div>", unsafe_allow_html=True)
+                    f"<div class='sub'>{season} 평균 대비 +{r0['비율']:.0f}% · 다음은 {r1['요인']} +{r1['차이']:.0f}</div></div>", unsafe_allow_html=True)
         st.button("2번에서 단계별로 보기", key="k_go2", on_click=go_factor, args=(r0["요인"],), type="tertiary")
     lack = int((~grid["충분"]).sum())
     with k[3].container(key="kl"):
         st.markdown(f"<div class='kpi2'><div class='lab'>확인이 더 필요한 부분</div><div class='big' style='color:#b3261e'>{lack}<span class='unit'>/ {len(grid)} 조합</span></div>"
-                    f"<div class='sub'>표본 부족 조합 · 이탈 트립 {len(out)}건</div></div>", unsafe_allow_html=True)
+                    f"<div class='sub'>기온·속도·경사 조합 중 표본 부족 · 예측 이탈 트립 {len(out)}건</div></div>", unsafe_allow_html=True)
         st.button("3번에서 보기", key="k_go3", on_click=lambda: S.__setitem__("pg", NAV[2]), type="tertiary")
 
     # ---- 같은 1 km, 출발 5분 vs 이후 / 출발 후 경과 분별 냉난방 전력 ----
@@ -71,27 +98,10 @@ def render(season, tag):
               f"차가운 구동계와 저속 출발의 영향으로 추정, 분리 확인 필요</div>")
         st.markdown(h, unsafe_allow_html=True)
 
-    hm = A.heat_by_minute()
     with R.container(border=True, key="hlbox"):
         box_title(st, "출발 후 경과 분별 냉난방 전력 (실측, kW)")
-        fig = go.Figure()
-        fig.add_vrect(x0=1, x1=5, fillcolor=C_HIGH, opacity=0.08, line_width=0,
-                      annotation_text="출발 5분", annotation_position="top left", annotation_font_color=C_HIGH)
-        xm = 0
-        for se in [other, season]:
-            m, n, _ = hm[se]
-            me = se == season
-            m = m[m.index <= 20]
-            xm = max(xm, m.index.max())
-            fig.add_scatter(x=m.index, y=m["kw"], mode="lines", name=f"{se} {n}트립",
-                            line=dict(color=C_HIGH if me else "#b9bcc6", width=3 if me else 1.6),
-                            hovertemplate=f"{se} %{{x}}분: %{{y:.2f}} kW<extra></extra>")
-        layout(fig, 290, legend=dict(orientation="h", y=-0.18, x=0, traceorder="reversed"))
-        fig.update_xaxes(range=[1, xm], tickvals=[1, 5, 10, 15, 20], ticktext=["1", "5", "10", "15", "20분"], showgrid=False)
-        fig.update_yaxes(rangemode="tozero", griddash="dot")
+        fig, f5, af = heat_fig(season, 290)
         st.plotly_chart(fig, width="stretch", key=f"hl_{season}", config={"displayModeBar": False})
-        m, _, _ = hm[season]
-        f5, af = m.loc[m.index <= 5, "kw"].mean(), m.loc[m.index > 5, "kw"].mean()
         st.markdown(f"<div class='foot'><b>출발 5분 평균 {f5:.1f} kW → 이후 {af:.1f} kW (약 {f5 / af:.1f}배)</b> · 1분 구간 평균</div>", unsafe_allow_html=True)
 
     # ---- 요인별 영향 크기 ----

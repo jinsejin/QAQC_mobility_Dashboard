@@ -53,11 +53,14 @@ def label(season, f, lv, unit=True):
     if f == "냉난방":
         name, rng = lv.split(" (")
         rng = rng.rstrip(")")
-        return f"{HEAT_W[season]} {name}" + (f" ({rng} kW)" if unit else "")
+        rng = rng.replace(" 이하", " kW 이하").replace(" 초과", " kW 초과") if ("이하" in rng or "초과" in rng) else rng + " kW"
+        return f"{HEAT_W[season]} {name}" + (f" ({rng})" if unit else "")
     if f == "속도":
         return {"30 미만": "정체", "30~60": "중속", "60 이상": "고속"}[lv] + (f" ({lv})" if unit else "")
     if f == "출발 기온":
         return TEMP_LABEL.get(lv, lv)
+    if f == "출발 후 시간":   # 출발 직후 5분은 조건이 아니라 구간
+        return {"5분 이내": "출발 5분 구간", "이후": "5분 이후 구간"}.get(lv, lv)
     return lv
 
 
@@ -85,7 +88,7 @@ def _alpha(d, season):
 
 
 @st.cache_data
-def seg(_v=2):
+def seg(_v=3):
     d = T["구간"].copy()
     d["출발"] = np.where(d["구간번호"] <= 5, "5분 이내", "이후")
     d["시간h"] = np.where(d["평균 속도(km/h)"] > 0.5, d["이동 거리(km)"] / d["평균 속도(km/h)"], 1 / 60)
@@ -94,7 +97,7 @@ def seg(_v=2):
 
 
 @st.cache_data
-def model(season, _v=2):
+def model(season, _v=3):
     """계절 전체로 학습한 모델 계수 + 5묶음 교차검증 계수 부호 일치 여부"""
     d = seg()
     d = d[d["계절"] == season].reset_index(drop=True)
@@ -132,7 +135,7 @@ def _wavg(d):
 
 
 @st.cache_data
-def levels(season, _v=2):
+def levels(season, _v=3):
     """요인 × 단계: 실측 평균, 조건을 맞춘 평균(다른 요인 구성은 그대로 두고 이 요인만 그 단계로 바꾼 예측의 거리 가중 평균),
     모델 효과(주효과 계수), 부호 일치, 구간·트립 수, 평균 속도·냉난방·외기온"""
     d = seg()
@@ -160,7 +163,7 @@ def levels(season, _v=2):
 
 
 @st.cache_data
-def ranking(season, _v=2):
+def ranking(season, _v=3):
     """요인별 영향 크기 = 조건을 맞춘 평균의 최대 − 최소 (단순 비교 = 실측 평균의 최대 − 최소)"""
     t, avg = levels(season)
     out = []
@@ -210,7 +213,7 @@ def dist(season, f):
 
 
 @st.cache_data
-def start_split(season, _v=2):
+def start_split(season, _v=3):
     """같은 1 km: 출발 5분 vs 이후의 주행·냉난방 Wh/km, 냉난방 에너지 비중, 출발 5분 집중도"""
     d = seg()
     d = d[d["계절"] == season]
@@ -226,7 +229,7 @@ def start_split(season, _v=2):
 
 
 @st.cache_data
-def heat_by_minute(_v=2):
+def heat_by_minute(_v=3):
     d = seg()
     out = {}
     for s in ["겨울", "여름"]:
@@ -241,7 +244,7 @@ N_HI, T_HI = 30, 5
 
 
 @st.cache_data
-def sample_grid(season, _v=2):
+def sample_grid(season, _v=3):
     """기온 × 속도 × 경사 27조합: 구간 수, 트립 수, 냉난방 3단계 중 자료가 없는 칸 수"""
     d = seg()
     d = d[d["계절"] == season]
@@ -256,7 +259,7 @@ def sample_grid(season, _v=2):
 
 # ---------------- 3페이지: 이탈 트립 ----------------
 @st.cache_data
-def trip_table(_v=2):
+def trip_table(_v=3):
     """트립별 조건 (환경 요인 설명 여부 판단용): 1분 구간 표 + 관리도 + 초 단위 지표"""
     d = seg()
     g = d.groupby("트립")

@@ -155,6 +155,19 @@ def short(trip):
     return trip.replace("Trip", "")
 
 
+# 관리도 판정 화면 이름: CSV의 "이상"은 고장으로 읽힐 수 있어 화면에서는 "크게 이탈"로 씀 (σ = 표준편차)
+JUDGE_TXT = {"이상": "크게 이탈", "주의": "주의", "정상": "정상"}
+
+
+def judge(j):
+    return JUDGE_TXT.get(j, j)
+
+
+def gap_text(v, dg=1):
+    """예측 대비 실제 차이(%) → '예측보다 33.0% 적게 씀'"""
+    return f"예측보다 {abs(v):.{dg}f}% {'많이' if v > 0 else '적게'} 씀"
+
+
 HEAT = {"겨울": "히터", "여름": "에어컨"}
 SPEED_WORD = {"30 미만": "정체", "30~60": "중속", "60 이상": "고속"}
 

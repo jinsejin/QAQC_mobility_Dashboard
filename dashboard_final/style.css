@@ -225,3 +225,23 @@ hr.thin{border:none;border-top:1px solid #eceef2;margin:10px 0}
 .st-key-p2mode button[aria-checked="true"],.st-key-p2mode button[kind="segmented_controlActive"]{background:#1f2430 !important;border-color:#1f2430 !important}
 .st-key-p2mode button[aria-checked="true"] p,.st-key-p2mode button[kind="segmented_controlActive"] p{color:#fff !important}
 .st-key-p2mode.st-key-p2mode [data-testid] button[aria-checked="true"][aria-checked],.st-key-p2mode.st-key-p2mode button[aria-checked="true"][aria-checked]{background:#1f2430 !important;border-color:#1f2430 !important}
+
+/* 2페이지: 상위(요인 분석 / 에너지 예측) = 밑줄 탭, 하위(요인 고르기) = 작은 알약 버튼 — 두 단계가 같은 상자로 보이지 않게 (2026-12-17) */
+.st-key-p2mode{margin-bottom:14px}
+.st-key-p2mode div[data-testid="stButtonGroup"]{width:100%}
+.st-key-p2mode div[data-testid="stButtonGroup"] [role="radiogroup"]{background:transparent !important;border-radius:0 !important;padding:0 !important;gap:6px;
+  border-bottom:2px solid #dfe2e8;width:100%}
+.st-key-p2mode div[data-testid="stButtonGroup"] button[role="radio"],.st-key-p2mode.st-key-p2mode [data-testid] button[aria-checked][aria-checked]{
+  background:transparent !important;border:none !important;border-bottom:3px solid transparent !important;border-radius:0 !important;
+  margin-bottom:-2px;padding:6px 22px 10px !important;min-height:44px;box-shadow:none !important}
+.st-key-p2mode div[data-testid="stButtonGroup"] button[role="radio"] p{color:#8a8f99 !important;font-size:1.05rem !important;font-weight:700}
+.st-key-p2mode.st-key-p2mode [data-testid] button[aria-checked="true"][aria-checked]{border-bottom-color:#1f2430 !important}
+.st-key-p2mode.st-key-p2mode [data-testid] button[aria-checked="true"][aria-checked] p{color:#1f2430 !important}
+.st-key-factorrow{gap:12px !important;margin:2px 0 10px}
+.st-key-factorrow .fsl{font-size:.85rem;color:#666;font-weight:600;white-space:nowrap}
+.st-key-factor div[data-testid="stButtonGroup"] [role="radiogroup"]{background:transparent !important;padding:0 !important;gap:8px}
+.st-key-factor div[data-testid="stButtonGroup"] button[role="radio"]{background:#fff !important;border:1px solid #d5d8e0 !important;border-radius:999px !important;
+  padding:3px 16px !important;min-height:32px;box-shadow:none !important}
+.st-key-factor div[data-testid="stButtonGroup"] button[role="radio"] p{font-size:.88rem !important;color:#555 !important}
+.st-key-factor div[data-testid="stButtonGroup"] button[aria-checked="true"]{background:#fdecec !important;border-color:#d23c3c !important}
+.st-key-factor div[data-testid="stButtonGroup"] button[aria-checked="true"] p{color:#d23c3c !important;font-weight:700}

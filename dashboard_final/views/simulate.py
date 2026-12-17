@@ -1,15 +1,15 @@
 # 2 요인 분석 · 에너지 예측 (에너지 예측 탭): 조건을 넣으면 필요 에너지·도착 SoC·갈 수 있는 거리를 계산
+# 필요 에너지 = common.energy (8단계 최종 모델: 출발 5분 구간 예측 소모율 + 이후 예측 소모율, 2026-12-16 사용자 결정)
 import numpy as np
-import plotly.graph_objects as go
 import streamlit as st
 
 from common import (
     C_HIGH, LEVELS, LEVEL_FULL, SLOPES, SPEEDS, SPEED_LABEL, SPEED_WORD, T, TEMPS, TEMP_LABEL, WH,
-    box_title, cond_row, kpi, layout, seg_all,
+    box_title, cond_row, energy, kpi, layout, seg_all,
 )
+from views.summary import heat_fig
 
 C_DRIVE, C_AFTER, C_FAC = "#8a8d99", "#e88b87", "#4a7fd0"
-MAX_MIN = 21
 RESERVE = 20      # 도착 때 남길 잔량(%)
 MARGIN = 1.2      # 여유 20%
 
@@ -17,18 +17,6 @@ MARGIN = 1.2      # 여유 20%
 def stack_bar(parts, h):
     return ("<div class='sb' style='height:%dpx'>" % h + "".join(
         f"<div style='width:{w:.2f}%;background:{cl};line-height:{h}px'>{t}</div>" for w, t, cl in parts if w > 0) + "</div>")
-
-
-def energy(r, L):
-    """안전 방식: 주행(주행 소모율 × 거리) + 출발 5분 냉난방(상위 90% 전력) + 5분 이후 냉난방(단계 전력 × 남은 시간)"""
-    d = r["출발 5분 이동 거리(km)"]
-    ds = min(L, d)
-    v = r["속도대 평균 속도(km/h)"]
-    drive = ds * r["주행 소모율 출발 5분(Wh/km)"] + (L - ds) * r["주행 소모율 일반(Wh/km)"]
-    h5 = r["출발 5분 난방 전력 상위90%(kW)"] * 1000 * (5 / 60) * (ds / d)
-    hl = r["5분 이후 난방 전력(kW)"] * 1000 * (L - ds) / v
-    minutes = 5 * ds / d + (L - ds) / v * 60
-    return drive, h5, hl, minutes
 
 
 def max_dist(r, soc, reserve):
@@ -57,7 +45,7 @@ def render(season, tag):
                              format_func=lambda x: f"{x} ({lv_kw[x]:.2f} kW)" + (" · 기본값" if x == auto_lv else ""))
         dist = st.number_input("운행 거리 (km)", 1, 300, 20, 1, key="sim_dist")
         soc = st.slider("출발 잔량 (%)", 5, 100, 80, 1, key="sim_soc")
-        st.markdown("<div class='foot'>출발 후 5분 냉난방은 자동 계산 (과거 상위 90% 전력). 냉난방 기본값 = 이 기온에서 가장 흔했던 단계.</div>",
+        st.markdown("<div class='foot'>출발 5분 구간은 모델이 자동 반영 (과거 출발 5분 구간 실측). 냉난방 기본값 = 이 기온에서 가장 흔했던 단계.</div>",
                     unsafe_allow_html=True)
     r = cond_row(season, temp, speed, slope, level)
     drive_wh, h5, hl, minutes = energy(r, dist)
@@ -82,17 +70,16 @@ def render(season, tag):
         kpi(k[3], "필요한 최소 출발 SoC", f"{need:.0f}", "%",
             f"현재 {soc}%로 " + ("충분" if soc >= need else "부족"), "#1f2430" if soc >= need else "#c0392b")
         # ---- 아래 세 카드 (팀원 화면 기준): 소모 에너지 구성비 · 출발 후 경과 분별 냉난방 전력 · 예측 근거 ----
-        hv = "난방" if season == "겨울" else "냉방"
         d5 = r["출발 5분 이동 거리(km)"]
         m5 = 5 * min(dist, d5) / d5                  # 출발 5분 구간에서 실제로 달린 시간(분)
         m_after = max(minutes - m5, 0)
         hv_tot = h5 + hl
         U, R_ = st.columns([1, 1], gap="medium")
         with U.container(border=True, key="usebox"):
-            box_title(st, "소모 에너지 구성비")
-            parts = [("주행", drive_wh, C_DRIVE, ""),
-                     (f"출발 5분 {hv}", h5, C_HIGH, f"{m5:.0f}분 · {r['출발 5분 난방 전력 상위90%(kW)']:.1f} kW"),
-                     ("5분 이후 냉난방", hl, C_AFTER, f"{m_after:.0f}분 · {r['5분 이후 난방 전력(kW)']:.1f} kW")]
+            box_title(st, "소모 에너지 구성비 (필요 에너지 대비 %)")
+            parts = [("주행 (구동·보조 전력 포함)", drive_wh, C_DRIVE, ""),
+                     ("출발 5분 냉난방", h5, C_HIGH, f"{m5:.0f}분 · 평균 {r['출발 5분 난방 전력 평균(kW)']:.1f} kW"),
+                     ("5분 이후 냉난방", hl, C_AFTER, f"{m_after:.0f}분 · 평균 {r['5분 이후 난방 전력(kW)']:.1f} kW")]
             st.markdown(stack_bar([(w / tot * 100, f"{w / tot * 100:.0f}%", cl) for _, w, cl, _ in parts if w > 0], 30)
                         + "".join(f"<div class='lg'><span class='sq' style='background:{cl}'></span>{n_} <b>{w / tot * 100:.0f}%</b>"
                                   + (f"<span class='lgs'> · {x}</span>" if x else "") + "</div>" for n_, w, cl, x in parts)
@@ -105,24 +92,8 @@ def render(season, tag):
                         unsafe_allow_html=True)
         with R_.container(border=True, key="minbox"):
             box_title(st, "출발 후 경과 분별 냉난방 전력 (실측, kW)")
-            fig = go.Figure()
-            fig.add_vrect(x0=0.5, x1=5.5, fillcolor=C_HIGH, opacity=0.08, line_width=0,
-                          annotation_text="출발 5분", annotation_position="top left", annotation_font_color=C_HIGH)
-            stat, ymax = {}, 0
-            for se in [s_ for s_ in ["여름", "겨울"] if s_ != season] + [season]:   # 고른 계절을 맨 위에
-                g = seg_all[seg_all["계절"] == se]
-                m = g.groupby("구간번호")["냉난방 전력(kW)"].mean().loc[1:MAX_MIN]
-                stat[se] = (g[g["구간번호"] <= 5]["냉난방 전력(kW)"].mean(), g[g["구간번호"] > 5]["냉난방 전력(kW)"].mean())
-                me = se == season
-                ymax = max(ymax, m.max())
-                fig.add_scatter(x=m.index, y=m.values, mode="lines", name=f"{se} {g['트립'].nunique()}트립",
-                                line=dict(color=C_HIGH if me else "#b9bcc6", width=3 if me else 1.5),
-                                hovertemplate=f"{se} %{{x}}분: %{{y:.2f}} kW<extra></extra>")
-            layout(fig, 270, margin=dict(l=10, r=10, t=10, b=10), legend=dict(orientation="h", y=-0.28, x=0, traceorder="reversed"))
-            fig.update_xaxes(tickvals=[1, 5, 10, 15, 20], ticktext=["1", "5", "10", "15", "20분"], range=[0.5, MAX_MIN + 0.5], showgrid=False)
-            fig.update_yaxes(range=[0, ymax * 1.25], griddash="dot")
+            fig, a_, b_ = heat_fig(season, 270)
             st.plotly_chart(fig, width="stretch", key=f"minfig_{season}", config={"displayModeBar": False})
-            a_, b_ = stat[season]
             st.markdown(f"<hr class='thin'><div class='lgt'><b>출발 5분 평균 {a_:.1f} kW → 이후 {b_:.1f} kW (약 {a_ / b_:.1f}배)</b>"
                         f"<span class='lgs'> · 1분 구간 평균</span></div>", unsafe_allow_html=True)
     # 예측 근거: 필터와 구성비 박스 아래에 가로로 길게 (전체 폭)
@@ -164,7 +135,7 @@ def render(season, tag):
                 f"<div class='evn'>{real:.0f}<small> / {pred_rate:.0f}</small></div>"
                 f"<div class='evt'>• 유사구간 실제 소모율 vs 예측 소모율 (Wh/km)<br>• {how} {n_s}구간 · {n_t}트립</div>"
                 f"<div class='evn'>오차 {err:.0f}%</div>"
-                f"<div class='evt'>• 예측 신뢰도 (입력 조건 기준)<br>• 과거 구간 실제가 예측보다 {word}</div></div>",
+                f"<div class='evt'>• 예측 대비 오차 = |예측 − 실제| ÷ 예측<br>• 과거 구간 실제가 예측보다 {word}</div></div>",
                 unsafe_allow_html=True)
         else:
             st.markdown("<div class='sub'>비슷한 과거 구간이 없어 실측과 비교 불가.</div>", unsafe_allow_html=True)
@@ -182,8 +153,8 @@ def render(season, tag):
         st.markdown("<hr class='thin'>"
                     f"<div class='bt' style='margin-bottom:4px'><span style='font-size:.92rem !important'>평균 대비 소모율 증감 요인 (Wh/km)</span>"
                     f"<span class='btr'><span class='sq' style='background:{C_FAC}'></span>평균보다 덜 씀 &nbsp; "
-                    f"<span class='sq' style='background:{C_HIGH}'></span>평균보다 더 씀 &nbsp;·&nbsp; {season} 평균 {base:.0f} → 예측 {pred_rate:.0f}</span></div>"
+                    f"<span class='sq' style='background:{C_HIGH}'></span>평균보다 더 씀 &nbsp;·&nbsp; {season} 평지 조건 평균 {base:.0f} → 예측 {pred_rate:.0f} · 괄호 = 이 평균 대비 %</span></div>"
                     f"<div class='fg'>{cells}</div>", unsafe_allow_html=True)
-        st.markdown("<div class='foot'>필요 에너지 = 주행(계절별 주행 소모율 × 거리) + 출발 5분 냉난방(과거 상위 90% 전력 × 5분) + 5분 이후 냉난방(고른 단계 전력 × 남은 시간). 배터리 1%p = 228 Wh. 실측·예측은 출발 5분 이후 1분 구간 기준(에너지 합 ÷ 거리 합). 오차 = |예측 − 실측| ÷ 예측. "
-                    "예측은 8단계 최종 모델(냉난방 포함 소모율). 요인 막대의 합이 계절 평균(평지 조건 평균)과 예측 소모율의 차이 (요인끼리 겹치므로 '원인'이 아니라 '기여한 요인').</div>",
+        st.markdown("<div class='foot'>필요 에너지 = 출발 5분 구간 거리 × 예측 소모율(출발 직후 5분) + 나머지 거리 × 예측 소모율(일반), 8단계 최종 모델(냉난방 포함). 구성비의 냉난방 = 과거 평균 전력 × 운전 시간, 주행 = 나머지. 배터리 1%p = 228 Wh. 실측·예측은 출발 5분 이후 1분 구간 기준(에너지 합 ÷ 거리 합). 오차 = |예측 − 실측| ÷ 예측. "
+                    "요인 막대의 합 = 예측 소모율(5분 이후) − 계절 평지 조건 평균 (요인끼리 겹치므로 '원인'이 아니라 '기여한 요인').</div>",
                     unsafe_allow_html=True)
