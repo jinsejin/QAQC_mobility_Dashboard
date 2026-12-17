@@ -144,3 +144,10 @@ hr.thin{border:none;border-top:1px solid #eceef2;margin:10px 0}
 .td{font-size:.85rem;color:#444;line-height:1.45}.td.b{font-weight:600;color:#1f2430}.td.s{font-size:.8rem;color:#777}
 .crit{background:#fff;border:1px solid #e6e8ec;border-radius:12px;padding:12px 18px;margin-top:14px;font-size:.82rem;color:#555;line-height:1.9}
 .crit b{font-size:.92rem;color:#1f2430}.crit .tg{margin-right:6px}
+/* 1페이지 결론·난방 몫 막대 */
+.concl{background:#fff;border:1px solid #e6e8ec;border-left:5px solid #c0392b;border-radius:12px;padding:12px 18px;margin-bottom:14px;display:grid;grid-template-columns:170px 1fr;row-gap:6px;align-items:baseline}
+.concl .cq{font-size:.82rem;color:#888;font-weight:600}.concl .ca{font-size:1.02rem;color:#1f2430}.concl .cs{font-size:.8rem;color:#888}
+.concl .cn{grid-column:1/3;margin-top:4px;padding-top:8px;border-top:1px dashed #e6e8ec;font-size:.9rem;color:#444}
+.hsr{display:grid;grid-template-columns:150px 1fr 230px 130px;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid #f3f4f6}
+.hsn{font-size:.88rem;font-weight:600;color:#1f2430}.hsb{display:flex;height:16px;background:#f3f4f6;border-radius:4px;overflow:hidden}
+.hsv{font-size:.85rem;color:#444}.hsc{font-size:.76rem;color:#999}
