@@ -187,8 +187,8 @@ hr.thin{border:none;border-top:1px solid #eceef2;margin:10px 0}
 .lvc{background:#fff;border:1px solid #e6e8ec;border-radius:12px;padding:14px 18px}.lvh{display:flex;justify-content:space-between;align-items:center;font-size:1rem}
 .bdg{font-size:.72rem;border-radius:5px;padding:2px 7px}.b0{background:#eef0f3;color:#555}.b1{background:#e3ecfb;color:#2f5a9e}.b2{background:#fdefc6;color:#8a6200}
 .lvg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;padding-bottom:10px;border-bottom:1px solid #eee}
-.lvg .l{font-size:.75rem;color:#777}.lvg .v{font-size:1.5rem;font-weight:700;color:#1f2430}.lvg .v span{font-size:.75rem;font-weight:500;color:#666;margin-left:3px}.lvg .s{font-size:.75rem;color:#666}
 .lvt div{display:flex;justify-content:space-between;font-size:.8rem;color:#444;padding:2px 0}
+.lvg .l{font-size:.75rem;color:#777}.lvg .v{font-size:1.5rem;font-weight:700;color:#1f2430}.lvg .v span{font-size:.75rem;font-weight:500;color:#666;margin-left:3px}.lvg .s{font-size:.75rem;color:#666}
 .xt{width:100%;border-collapse:separate;border-spacing:3px;font-size:.85rem}.xt .gh{font-size:.8rem;color:#555;font-weight:600;border-bottom:1px solid #ddd}
 .xt .sh{font-size:.72rem;color:#777;font-weight:500}.xt .rh{font-size:.8rem;color:#333;white-space:nowrap;padding-right:6px}
 .xc{border-radius:6px;text-align:center;padding:6px 2px;font-weight:700;color:#1f2430}.xc small{display:block;font-size:.65rem;font-weight:500;color:#666}
@@ -299,3 +299,178 @@ hr.thin{border:none;border-top:1px solid #eceef2;margin:10px 0}
 /* 3페이지 표본 부족 조합 목록 */
 .st-key-lackbox{margin-top:16px}
 .ot.lk td{padding:7px 6px}.ot.lk td:nth-child(5),.ot.lk td:nth-child(6),.ot.lk th:nth-child(5),.ot.lk th:nth-child(6){text-align:right}
+/* 4페이지: 근거 숫자는 본문 크기 목록으로 (2026-12-17) */
+.tpg,.tpg.tpg2{grid-template-columns:1fr;gap:0;margin:10px 0}
+.tpg>div{display:grid;grid-template-columns:minmax(0,150px) minmax(0,104px) minmax(0,1fr);gap:2px 10px;align-items:baseline;background:none;border-radius:0;padding:6px 0;border-bottom:1px solid #f0f1f4}
+.tpg .l{font-size:.8rem;color:#666}
+.tpg .v{font-size:.85rem;font-weight:600;color:#1f2430}
+.tpg .v span{font-size:.8rem}
+.tpg .s{font-size:.8rem;color:#666}
+@media(max-width:600px){.tpg>div{grid-template-columns:1fr auto}.tpg .s{grid-column:1/-1}}
+/* 4페이지: 추가 시험 제안 요약 카드 (2026-12-17) */
+.nxg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 18px}
+.nxg:last-child{margin-bottom:4px}
+.nxh{font-size:.85rem;color:#555;margin-top:10px}.nxh .chip{margin:0 6px 0 0}
+.nxc{border:1px solid #e3e6ec;border-radius:10px;padding:14px 16px}
+.nxc .nxt{font-size:.95rem;font-weight:700;color:#1f2430;line-height:1.4}
+.nxc .nxk{font-size:.75rem;color:#777;margin:2px 0 8px}
+.nxc .nxr{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;font-size:.83rem;line-height:1.5;color:#333;padding:6px 0;border-top:1px solid #f0f1f4}
+.nxc .nxr span:first-child{color:#777}
+@media(max-width:1000px){.nxg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.nxg{grid-template-columns:1fr}}
+.nxc .nxn{font-size:1.5rem;font-weight:700;color:#1f2430;line-height:1.25;margin-top:8px}.nxc .nxn small{font-size:.85rem;font-weight:500;color:#555;margin-left:4px}
+.nxc .nxl{font-size:.8rem;color:#666}
+.nxc .nxd{font-size:.88rem;color:#1f2430;margin-top:10px}
+.nxc details{margin-top:8px}.nxc summary{font-size:.78rem;color:#2b5fa8;cursor:pointer;margin-bottom:4px}
+.nxp{background:#f5f6f8;border-radius:12px;padding:14px 16px 16px;margin-top:12px}
+.nxp .nxh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 10px;font-size:.85rem;color:#666}
+.nxp .nxh b{font-size:1.05rem;color:#1f2430}
+.nxp .nxg{grid-template-columns:repeat(5,minmax(0,1fr));margin:0}.nxp .nxc{background:#fff;padding:14px}
+@media(max-width:1250px){.nxp .nxg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.nxp .nxg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.nxp .nxg{grid-template-columns:1fr}}
+.nxc .nxt,.nxc .nxl,.nxc .nxd,.nxc .nxr{word-break:keep-all;overflow-wrap:anywhere}
+.tpa.tpa1{margin-top:12px;font-size:.95rem;color:#1f2430;word-break:keep-all}.tpa1 b{display:block;font-size:.8rem;font-weight:500;color:#666;margin-bottom:2px}.tpa1 div{font-weight:600}
+.tpc details{margin-top:10px}.tpc summary{font-size:.78rem;color:#2b5fa8;cursor:pointer}
+/* 2페이지 에너지 예측: 요인 하나만 바꾸면 (2026-12-18) */
+.fb-row{display:grid;grid-template-columns:80px 130px minmax(0,1fr);align-items:center;height:28px;font-size:.85rem;color:#333}
+.fb-row.fb-first{border-top:1px solid #eef0f3;margin-top:4px;padding-top:4px;height:32px}
+.fb-f{font-weight:700;color:#1f2430}
+.fb-track{position:relative;height:100%}
+.fb-zero{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#999}
+.fb-bar{position:absolute;top:6px;height:16px;border-radius:3px}
+.fb-up{background:#D85A30}.fb-down{background:#1D9E75}
+.fb-val{position:absolute;top:5px;font-size:.8rem;white-space:nowrap;color:#1f2430}
+.fb-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:.78rem;color:#666}
+.fb-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+@media(max-width:700px){.fb-row{grid-template-columns:62px 92px minmax(0,1fr);font-size:.8rem}.fb-kwh{display:none}}
+
+/* ===== 2026-12-21 아티팩트 디자인 (ui.py · views/*의 ax- 클래스) ===== */
+.ax-h{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.ax-r{font-size:12px;color:#5f6170;display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px}
+.ax-note{font-size:12px;color:#5f6170;margin-top:6px}
+h3.ax-t{margin:4px 0 8px !important;padding:0 !important;font-size:18px !important;font-weight:600 !important;color:#262730}
+.ax-kpi{background:#fff;border:1px solid #e6e8ee;border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:4px;box-sizing:border-box;min-height:118px}
+.ax-kpi .l{font-size:14px;color:#5f6170}
+.ax-kpi .b{font-size:30px;font-weight:700;color:#262730;line-height:1.25}
+.ax-kpi .u{font-size:15px;font-weight:500;color:#5f6170;margin-left:4px}
+.ax-kpi .s{font-size:13px;color:#5f6170}
+.ax-kpi .bw{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.ax-kpi .ch{font-size:13px;font-weight:600;background:#fff;border-radius:6px;padding:3px 9px}
+.ax-kpi.s .b{font-size:26px}
+.st-key-ak3 .ax-kpi{border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom:none;min-height:86px}
+.st-key-ak3{gap:0 !important}
+.st-key-ak3 .stButton{background:#fff;border:1px solid #e6e8ee;border-top:none;border-radius:0 0 12px 12px;padding:0 18px 8px}
+.st-key-ak3 .stButton button p{font-size:13px;color:#1f4e8a;text-decoration:underline;text-underline-offset:3px}
+/* 확인 필요 띠 */
+.st-key-alertbar{background:#fff8e6;border:1px solid #f3dfa8;border-radius:10px;padding:8px 14px;margin-bottom:6px}
+.ax-alt{font-weight:700;color:#7a5000;font-size:14px;white-space:nowrap}
+.st-key-alertbar .stButton button{background:#fff !important;border:1px solid #f0d58f !important;border-radius:16px;min-height:30px;padding:2px 12px}
+.st-key-alertbar .stButton button p{font-size:13px;color:#5a4a1a}
+/* 구성비 */
+.ax-sbr{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:10px;margin:8px 0}
+.ax-sbr>span{font-size:14px;color:#262730}
+.ax-sb{display:flex;height:40px;border-radius:4px;overflow:hidden;gap:2px}
+.ax-sb div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
+.ax-lg{font-size:12px;color:#5f6170;margin:6px 0 10px}
+.ax-kmt{font-size:14px}
+.ax-kmt>div{display:grid;grid-template-columns:1.1fr 1fr 1fr 1.3fr;padding:6px 4px;border-bottom:1px solid #f0f1f4}
+.ax-kmt>div span:not(:first-child){text-align:right}
+.ax-kmt .hd{color:#8a8d99;font-size:12px;border-bottom:1px solid #e6e8ee}
+.ax-kmt .tot{font-weight:700;border-bottom:none;border-top:1px solid #d5d8e0}
+/* 영향 크기 */
+.ax-rkh{display:grid;grid-template-columns:1.1fr 5fr 1.9fr 3.2fr;gap:8px;font-size:12px;color:#8a8d99;border-bottom:1px solid #e6e8ee;padding:0 0 6px}
+.ax-rkb{height:16px;background:#f1f2f5;border-radius:3px;overflow:hidden}.ax-rkb div{height:100%;border-radius:3px}
+.ax-rkv{display:flex;flex-direction:column;align-items:flex-end;font-size:14px;line-height:1.25}
+.ax-rkv i{font-style:normal;color:#5f6170;font-size:13px}.ax-rkv small{font-size:11px;color:#8a8d99}
+.ax-rkt{font-size:13px;color:#4a4c58}
+.st-key-rkbox [class*="st-key-rk_"] button p{font-size:14px;font-weight:600;color:#262730}
+.st-key-rkbox [data-testid="stHorizontalBlock"]{border-bottom:1px solid #f0f1f4;padding:2px 0}
+/* 2번: 단계 카드 */
+.ax-lv{background:#fff;border:1px solid #e6e8ee;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-height:170px}
+.ax-lv .nm{font-size:15px;font-weight:600;color:#262730}
+.ax-lv .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ax-lv .g2>div{display:flex;flex-direction:column;gap:2px}
+.ax-lv .l{font-size:12px;color:#5f6170}.ax-lv .v{font-size:24px;font-weight:700;color:#262730}.ax-lv .v i{font-size:12px;font-style:normal;font-weight:500;color:#5f6170}
+.ax-lv .s{font-size:12px;color:#5f6170}
+.ax-lv .ft{display:flex;justify-content:space-between;font-size:12px;color:#5f6170;border-top:1px solid #f0f1f4;padding-top:8px;margin-top:auto}
+/* 색 표 (2번 조합표, 3번 표본 표) */
+.ax-mx{border-collapse:separate;border-spacing:3px;width:100%;font-size:12px}
+.ax-mx th{font-weight:500;color:#5f6170;padding:2px 4px;white-space:nowrap}
+.ax-mx th.gh{border-bottom:1px solid #d5d8e0;color:#262730;font-size:13px}
+.ax-mx .sp{width:10px}
+.ax-mx td.rh{white-space:nowrap;font-size:13px;color:#262730;padding-right:8px}
+.ax-mx .c{border-radius:5px;padding:6px 2px;text-align:center;display:flex;flex-direction:column;line-height:1.2;min-width:52px}
+.ax-mx .c b{font-size:14px}.ax-mx .c small{font-size:10px;opacity:.85}
+.ax-grad{display:inline-block;width:110px;height:10px;border-radius:3px;margin:0 6px;background:linear-gradient(90deg,#3d72b8,#f1f2f5,#d64541)}
+.ax-dash{display:inline-block;width:14px;height:10px;border:1px dashed #8a8d99;border-radius:2px;margin:0 4px 0 12px}
+/* 분포 */
+.ax-bx{display:grid;grid-template-columns:200px 1fr 210px;align-items:center;gap:12px;margin:6px 0;font-size:13px}
+.ax-bx .k{position:relative;height:20px}
+.ax-bx .wh{position:absolute;top:9px;height:2px;background:#9aa0ad}
+.ax-bx .iq{position:absolute;top:2px;height:16px;border-radius:3px}
+.ax-bx .md{position:absolute;top:5px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#262730;border:2px solid #fff}
+.ax-bx .mn{position:absolute;top:-4px;bottom:-4px;width:1.5px;background:#d33a3a}
+.ax-bx .v{color:#5f6170}.ax-bx .v b{color:#262730}
+.ax-ticks .k{height:14px}.ax-ticks .k span{position:absolute;transform:translateX(-50%);font-size:11px;color:#8a8d99}
+/* 2번 모드·요인 탭 */
+.st-key-p2modes div[data-testid="stButtonGroup"] [role="radiogroup"],.st-key-gtabs div[data-testid="stButtonGroup"] [role="radiogroup"],
+.st-key-g4tabs div[data-testid="stButtonGroup"] [role="radiogroup"]{background:transparent;border-bottom:1px solid #d5d8e0;border-radius:0;padding:0;gap:18px}
+.st-key-p2modes div[data-testid="stButtonGroup"] button[role="radio"],.st-key-gtabs div[data-testid="stButtonGroup"] button[role="radio"],.st-key-g4tabs div[data-testid="stButtonGroup"] button[role="radio"]{border-radius:0 !important;border-bottom:3px solid transparent !important;padding:8px 4px !important}
+.st-key-p2modes div[data-testid="stButtonGroup"] button[aria-checked="true"],.st-key-gtabs div[data-testid="stButtonGroup"] button[aria-checked="true"],.st-key-g4tabs div[data-testid="stButtonGroup"] button[aria-checked="true"]{background:transparent !important;box-shadow:none !important;border-bottom:3px solid #262730 !important}
+.st-key-p2modes div[data-testid="stButtonGroup"] button[aria-checked="true"] p,.st-key-gtabs div[data-testid="stButtonGroup"] button[aria-checked="true"] p,.st-key-g4tabs div[data-testid="stButtonGroup"] button[aria-checked="true"] p{color:#262730 !important;font-weight:700}
+.st-key-p2modes div[data-testid="stButtonGroup"] button p,.st-key-gtabs div[data-testid="stButtonGroup"] button p,.st-key-g4tabs div[data-testid="stButtonGroup"] button p{font-size:16px;color:#8a8d99}
+.st-key-factabs div[data-testid="stButtonGroup"] [role="radiogroup"]{background:transparent;gap:8px;padding:0}
+.st-key-factabs div[data-testid="stButtonGroup"] button[role="radio"]{border:1px solid #d5d8e0 !important;border-radius:18px !important;background:#fff !important;padding:4px 14px !important}
+.st-key-factabs div[data-testid="stButtonGroup"] button[aria-checked="true"]{background:#262730 !important;border-color:#262730 !important}
+.st-key-factabs div[data-testid="stButtonGroup"] button[aria-checked="true"] p{color:#fff !important}
+/* 계산 모드 */
+.ax-sens{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 18px}
+.ax-sens .it{display:flex;flex-direction:column;gap:4px}
+.ax-sens .hd{display:flex;justify-content:space-between;font-size:13px;color:#262730}
+.ax-sens .hd small{color:#8a8d99;margin-right:4px}
+.ax-sens .tr{position:relative;height:12px;background:#f1f2f5;border-radius:3px}
+.ax-sens .z{position:absolute;left:50%;top:-3px;bottom:-3px;width:1.5px;background:#5f6170}
+.ax-sens .bar{position:absolute;top:0;bottom:0;border-radius:3px}
+.ax-sens .w{font-size:11px;color:#5f6170}
+.ax-ev{display:grid;grid-template-columns:2fr 1fr;gap:18px}
+.ax-ev>div{display:flex;flex-direction:column;gap:4px}
+.ax-ev .r{border-left:1px solid #eef0f4;padding-left:18px}
+.ax-ev .l{font-size:12px;color:#5f6170}
+.ax-ev .n{font-size:28px;font-weight:700;color:#262730}.ax-ev .n i{font-style:normal;color:#8a8d99}.ax-ev .n u{text-decoration:none;font-size:13px;font-weight:500;color:#5f6170;margin-left:4px}
+/* 3번 */
+.ax-lk{display:grid;grid-template-columns:90px 120px 1fr;gap:12px;align-items:center;font-size:13px;padding:8px 0;border-bottom:1px solid #f0f1f4}
+.ax-th{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:14px}
+.ax-th .nm{font-size:18px;font-weight:700}
+.ax-th .ax-fl{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#5f6170}
+.ax-th .sq2{width:10px;height:10px;border-radius:2px;display:inline-block}
+.ax-ct{font-size:13px}
+.ax-ct>div{display:grid;grid-template-columns:1.6fr 1fr 1fr;padding:6px 2px;border-bottom:1px solid #f0f1f4}
+.ax-ct>div span:not(:first-child){text-align:right}
+.ax-ct .hd{color:#8a8d99;font-size:12px;border-bottom:1px solid #e6e8ee}
+/* 4번 */
+.ax-p4r{font-size:12px;color:#5f6170;padding-bottom:10px;white-space:nowrap}
+.ax-g4h{display:flex;align-items:baseline;gap:10px;margin:8px 0 10px}.ax-g4h b{font-size:17px}.ax-g4h span{font-size:13px;color:#5f6170}
+.ax-tc .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}.ax-tc .hd b{font-size:15px}
+.ax-tc .ty{font-size:12px;color:#8a8d99;margin:2px 0 6px}
+.ax-tc .lb{font-size:12px;color:#8a8d99;margin-top:8px}
+.ax-tc .tx{font-size:13px;color:#262730;line-height:1.5}
+.ax-tc ul,.ax-why ul{margin:2px 0 0 0;padding-left:18px;font-size:13px;color:#262730;line-height:1.55}
+[class*="st-key-tc_0_"]{border-top:4px solid #7fa8dc !important}
+[class*="st-key-tc_1_"]{border-top:4px solid #a994dc !important}
+[class*="st-key-tc_2_"]{border-top:4px solid #7fbea4 !important}
+[class*="st-key-src_"] .stButton button{min-height:26px;padding:1px 8px;border:1px solid #c9d6ea;background:#f2f6fc;border-radius:4px}
+[class*="st-key-src_"] .stButton button p{font-size:12px;color:#1f4e8a}
+.ax-src0{font-size:12px;padding:3px 8px;border-radius:4px;border:1px dashed #c9ccd6;color:#5f6170;white-space:nowrap}
+.ax-why summary{font-size:13px;color:#1f4e8a;cursor:pointer;list-style:none}
+.ax-why[open] summary{margin-bottom:4px}
+/* 어두운 테마로 열려도 글자가 흐려지지 않게 기본 글자색 고정 */
+.ax-kmt,.ax-rkv,.ax-rkt,.ax-lv,.ax-mx,.ax-bx,.ax-sens,.ax-ev,.ax-lk,.ax-th,.ax-ct,.ax-tc,.ax-why,.ax-g4h,.ax-kpi,.ax-sbr,.ax-h{color:#262730}
+h1.ttl{font-size:1.75rem}
+.ax-mx td,.ax-mx th{border:none !important;background:transparent !important;padding:1px !important}
+.ax-mx th.gh{border-bottom:1px solid #d5d8e0 !important;padding-bottom:3px !important}
+.ax-mx .c{min-width:40px;padding:5px 1px}.ax-mx .c b{font-size:13px}
+.ax-mx th.ch{font-size:11px}
+.ax-mx td.rh{font-size:12px;padding-right:6px !important}
+table.ax-mx{margin:0}
+.ax-sens{grid-template-rows:repeat(2,auto);grid-auto-flow:column}

@@ -1,134 +1,142 @@
-# 4 추가 시험 제안: 1~3번 결과(확인된 조건 · 표본 부족 · 특이사항)를 모아 이후 실험 항목과 우선순위를 정리
+# 4 추가 시험 제안 (2026-12-21 아티팩트 디자인): 탭 3개(기존 요인 세분화 · 새로운 요인 추가 · 추가 고려 사항) × 시험 카드
+# 카드 = 이름 · 상태(기존 시험/새 주제/가설) · 종류 · 목적 · 시험 조건 · 근거 출처(누르면 해당 페이지) · 근거 보기(접기)
+# 숫자 중 데이터에서 바로 나오는 값(출발 5분 소모율, 정차 중 전력)은 계산하고, 나머지는 1~3번 결과를 정리한 문장 그대로 씀
 import pandas as pd
 import streamlit as st
 
 import analysis as A
-from views import gaps
-from common import C_HIGH, N_TRIPS, NAV, S, T, TEMP_LABEL, gap_text, judge, short
+from common import NAV, S, T
+
+GROUPS = [("기존 요인 세분화", "이미 있는 요인의 단계를 더 잘게 나누거나 빈 범위를 채움", "#7fa8dc"),
+          ("새로운 요인 추가", "지금 기록에 없는 항목을 새로 재서 요인으로 추가", "#a994dc"),
+          ("추가 고려 사항", "모든 시험에 공통으로 적용할 반복 횟수와 표본 기준", "#7fbea4")]
+TABS = [f"{i + 1}. {g[0]}" for i, g in enumerate(GROUPS)]
+ST = {"기존 시험": ("#eef3fb", "#1f4e8a", ""), "새 주제": ("#fff3d6", "#7a5000", ""), "가설": ("#f6f7f9", "#5f6170", "")}
+
+# 근거 출처: (이름, 이동할 곳) · 이동할 곳 = (페이지 번호, 설정값) 또는 None(앱 밖 자료)
+C1 = ("1번 출발 5분", (0, {}))
+C2h = ("2번 냉난방", (1, {"factor": "냉난방", "p2mode": "요인별 영향 비교"}))
+C2s = ("2번 경사", (1, {"factor": "경사", "p2mode": "요인별 영향 비교"}))
+C3g = ("3번 표본 부족", (2, {"gtab": "표본 부족 조합"}))
+C3o = ("3번 예측 이탈", (2, {"gtab": "예측 이탈 트립", "season": "겨울"}))
+NOTE, RAW, NONE = ("요약표 Note", None), ("원본 기록 별도 계산", None), ("기존 데이터에 없음", None)
 
 
-def go(p, f=None, g=None):
-    if g:
-        S["gtab"] = g
-    if f:
-        S["factor"] = f
-    if p == NAV[1]:
-        S["p2mode"] = "요인 분석"
-    S["pg"] = p
+def tr(season, trip):
+    return (f"3번 {trip}", (2, {"gtab": "예측 이탈 트립", "season": season, f"trip_{season}": trip}))
 
 
-def nice(season, key):
-    """모델 항목 이름 → 화면 이름"""
-    if key == "출발 후 5분 이내":
-        return "출발 5분 구간"
-    if " × " in key:
-        a, b = key.split(" × ")
-        return f"{A.label(season, '속도', a.split('=')[1], False)} × {A.HEAT_W[season]} {b.split('=')[1].split(' (')[0]} (겹칠 때)"
-    f, lv = key.split("=")
-    fac = {v: k for k, v in A.COL.items()}[f]
-    return A.label(season, fac, lv)
+def go(target):
+    p, kv = target
+    for k, v in kv.items():
+        if k == "season":
+            S["season"] = v
+        else:
+            S[k] = v
+    S["pg"] = NAV[p]
+
+
+@st.cache_data
+def facts(_v=1):
+    """카드 문장에 넣는 계산값: 따뜻하게 출발한 겨울 트립의 출발 5분 소모율 vs 나머지, 정차 중 평균 전력"""
+    d = A.seg()
+    w = d[d["계절"] == "겨울"]
+    mg = T["관리도"]
+    warm = set(mg[(mg["계절"] == "겨울") & (mg["출발 배터리(°C)"] >= 15)]["트립"])
+    s5 = w[w["구간번호"] <= 5]
+    r5 = lambda x: x["실제 에너지(Wh)"].sum() / x["이동 거리(km)"].sum()
+    out = {"f5w": round(r5(s5[s5["트립"].isin(warm)])), "f5c": round(r5(s5[~s5["트립"].isin(warm)])), "stop": {}}
+    if A.EXTRA.exists():
+        e = pd.read_csv(A.EXTRA, encoding="utf-8-sig")
+        for s in ("겨울", "여름"):
+            x = e[e["계절"] == s]
+            out["stop"][s] = x["정차 에너지(Wh)"].sum() / (x["정차 시간(초)"].sum() / 3600) / 1000
+    return out
+
+
+def tests():
+    f = facts()
+    sw, ss = f["stop"].get("겨울", float("nan")), f["stop"].get("여름", float("nan"))
+    # (그룹, 이름, 상태, 종류, 목적, 시험 조건, 근거 목록, 근거 출처)
+    return [
+        (0, "경사 구간 보강 · 세분", "기존 시험", "보강",
+         "오르막·내리막이 소모율에 주는 효과를 확인하기 위해 경사 단계를 세분화 및 표본 확보",
+         "±0.7% 넘는 경사가 긴 경로에서 반복 주행 · 경사를 완만 / 급경사로 나눠 3단계 → 5단계",
+         ["경사 효과 큼: 내리막↔오르막 차이 여름 105, 겨울 31 Wh/km", "경사 조합은 두 계절 모두 표본 부족 (18/18)"], [C2s, C3g]),
+        (0, "속도 세분화", "기존 시험", "보강",
+         "속도가 소모율에 주는 효과를 더 정확히 확인하기 위해 속도 단계를 세분화",
+         "같은 경로 · 정속 주행 속도를 저속부터 고속까지 여러 단계로 나눠 주행 · 다른 요인 고정",
+         ["지금 속도 단계는 30 미만 / 30~60 / 60 이상 3개뿐 · 60 이상 한 단계에 약 60~140 km/h가 섞여 있음",
+          "단계가 넓어 같은 단계 안에서도 소모율 차이가 큼 · 고속 비중이 큰 B10은 예측보다 17% 더 씀"], [C3g, tr("겨울", "TripB10")]),
+        (0, "중간 계절 기온", "가설", "신규 측정",
+         "냉난방이 가장 적게 드는 기온대의 기준 소모율을 확인하기 위해 비어 있는 중간 기온대 자료 확보",
+         "외기 10~15°C 전후 · 냉난방 최소 · 같은 경로 반복",
+         ["출발 외기: 겨울 최고 9°C, 여름 최저 14°C로 그 사이 기온대 자료 없음", "냉난방 영향이 가장 작은 기준점이 비어 있음"], [NONE]),
+        (1, "사전 예열 · 배터리 온도", "기존 시험", "신규 측정",
+         "출발 전 예열이 소모를 얼마나 줄이는지 확인하기 위해 실내 난방 몫과 배터리 온도 몫을 나눠 측정",
+         "같은 경로 · 3°C 이하 · 예열 있음/없음 × 배터리 실외/실내 보관 2 × 2 · 조건별 5회 이상 · 출발 배터리·실내 온도 기록",
+         ["겨울 출발 5분이 1 km당 +103 Wh 더 씀 · 냉난방 전력 3.2 → 1.3 kW",
+          f"따뜻하게 출발한 B12·B13만 출발 5분 {f['f5w']} vs 나머지 {f['f5c']} Wh/km · 2트립뿐이라 가설 단계"],
+         [C1, tr("겨울", "TripB13"), tr("겨울", "TripB10")]),
+        (1, "냉난방 설정 온도", "새 주제", "신규 측정",
+         "설정 온도가 냉난방 전력에 주는 효과를 확인하기 위해 설정 온도를 단계별로 고정해 측정",
+         "같은 경로 · 설정 온도를 낮음 / 기본 / 높음 3단계로 바꿔 주행 · 풍량 고정 · 주행 중 변경 금지",
+         ["냉난방은 겨울 가장 큰 요인이지만 전력 단계로만 나눠 봄", "겨울은 모두 22°C 고정 · 여름은 21~33°C로 제각각이고 5트립은 주행 중 변경"], [C2h, NOTE]),
+        (1, "정차 · 감속 구간 에너지 측정", "기존 시험", "신규 측정",
+         "정차 중 냉난방·보조 전력 소비와 감속 때 회생으로 되찾는 에너지가 소모율에 주는 효과를 확인하기 위해 주행을 가속 · 정속 · 감속 · 정차 구간으로 나눠 측정",
+         "신호가 많은 도심 경로와 적은 경로 비교 · 정차 중 냉난방 켬/끔 · 초 단위 속도·전력·회생 전력 기록",
+         [f"정차 중 평균 전력 겨울 {sw:.1f} / 여름 {ss:.1f} kW · 1분 평균 분석에서는 저속 구간에 섞여 따로 보이지 않음",
+          "트립 마지막 5분은 회생제동으로 주행 소모율이 가장 낮음 (겨울 117 vs 중간 151 Wh/km)"], [RAW]),
+        (1, "적재 무게", "새 주제", "신규 측정",
+         "적재 무게가 소모율에 주는 효과를 확인하기 위해 무게를 단계별로 바꿔 측정",
+         "같은 경로 · 적재 무게를 무적재 / 중간 / 최대 3단계로 바꿔 주행 · 다른 요인 고정",
+         ["적재 8트립(Note) 예측 대비 평균 +3.5% · 나머지 −2.0%", "고속·짧은 트립 등 다른 조건이 섞여 무게 효과만 볼 수 없음"], [NOTE, C3o]),
+        (1, "트립 길이", "가설", "신규 측정",
+         "트립 길이가 평균 소모율에 주는 효과를 확인하기 위해 같은 경로를 길이별로 나눠 측정",
+         "같은 경로를 5 / 10 / 20 / 40 km로 나눠 주행",
+         ["출발 5분이 1 km당 +103 Wh 더 씀 · 짧은 트립일수록 이 비중이 큼", "B13(2.8 km)은 출발 직후 비중 70% · 길이별로 나눈 분석은 없음"], [C1, NONE]),
+        (2, "반복성 (같은 조건 반복)", "새 주제", "검증",
+         "시험에서 나온 차이가 우연에 의한 결과인지 판단하기 위해 같은 조건을 반복할 때의 측정 편차를 확인",
+         "같은 경로 · 시간대 · 운전자 5~10회 반복",
+         ["같은 경로 7트립의 소모율 164~210 Wh/km, 변동 9.3%", "이보다 작은 차이는 우연인지 실제 효과인지 구분하기 어려움"], [NOTE, C3o]),
+        (2, "특정 요인 조합 표본 일정량 확보", "기존 시험", "보강",
+         "요인 조합에 따른 소모 차이를 확인하기 위해 설정해둔 요인 조합별 표본 확보",
+         "설정한 요인 조합마다 30구간 · 5트립 이상 확보 (예: 기온 단계별 저속 × 히터 높음)",
+         ["30 km/h 미만 × 히터 높음 410 Wh/km (겨울 평균의 2.3배)", "기온별로 나누면 평지 24 / 14 / 6구간으로 모두 30구간 미만"], [C2h, C3g]),
+    ]
 
 
 def render(season, tag):
-    mo = A.model(season)
-    co, ag = mo["coef"], mo["agree"]
-    g = A.sample_grid(season)
-    d = A.seg()
-    ds = d[d["계절"] == season]
-    out = A.outliers(season)
-    mg = T["관리도"]
-    mg = mg[mg["계절"] == season]
-    sp, share, conc = A.start_split(season)
-    soc = ds[ds["SoC 판정"] == "빨리 줄어듦"]
-    st.markdown(f"<div class='pgh'><span class='pgt'>추가 시험 제안 <span class='chip cg' style='font-size:.75rem'>초안</span></span></div>", unsafe_allow_html=True)
+    S.setdefault("g4", TABS[0])
+    with st.container(key="p4top", horizontal=True, vertical_alignment="bottom"):
+        with st.container(key="g4tabs"):
+            gi_t = st.segmented_control("시험 묶음", TABS, key="g4", required=True, label_visibility="collapsed")
+        st.markdown("<div class='ax-p4r'>겨울·여름 전체 · 1~3번 결과 기반 "
+                    + "".join(f"<span style='font-size:11px;padding:2px 6px;border-radius:4px;background:{b};color:{c};margin-left:6px'>{k}</span>"
+                              for k, (b, c, _) in ST.items()) + "</div>", unsafe_allow_html=True, width="content")
+    gi = TABS.index(gi_t)
+    name, sub, col = GROUPS[gi]
+    st.markdown(f"<div class='ax-g4h'><b>{gi + 1}. {name}</b><span>{sub}</span></div>", unsafe_allow_html=True)
 
-    # ---- 카드 3개 ----
-    conf = [(k, v) for k, v in co.items() if ag[k] and abs(v) >= 5]
-    conf.sort(key=lambda x: -abs(x[1]))
-    unsure = [nice(season, k) for k, v in co.items() if not ag[k] and " × " not in k]
-    lack = g[~g["충분"]]
-    slope = g[g["경사"] != "평지"]
-    full = ds.groupby(["외기온 단계", "속도대", "경사 단계", "냉난방 단계"]).size()
-    zero = g[g["구간"] == 0]
-    warm = mg[mg["출발 배터리(°C)"] >= 15]
-    neg = ds[ds["실제 소모율"] < 0]
-    ex = None
-    if A.EXTRA.exists():
-        e = pd.read_csv(A.EXTRA, encoding="utf-8-sig")
-        e = e[(e["계절"] == season) & e["트립"].isin(ds["트립"].unique())]
-        ex = e["정차 시간(초)"].sum() / (e["운행 시간(분)"].sum() * 60) * 100
-    hs = ds[ds["속도대"] == "60 이상"]["평균 속도(km/h)"]
-
-    c = st.columns(3)
-    with c[0].container(border=True, key="dc1"):
-        st.markdown(f"<div class='dch'><b>확인된 조건·구간 (2번 요인 분석)</b></div><div class='dcs'>{season} · 다른 조건 고정 시 효과 (Wh/km), 교차검증 5묶음 방향 일치</div>"
-                    + "".join(f"<div class='dcr'><span>{nice(season, k)}</span><b style='color:{C_HIGH if v > 0 else '#2f5a9e'}'>{v:+.0f}</b></div>" for k, v in conf[:7])
-                    + (f"<div class='foot'>방향이 불확실한 조건: {', '.join(unsure)}</div>" if unsure else ""), unsafe_allow_html=True)
-        st.button("2번 보기 ›", key="d_go2", on_click=go, args=(NAV[1],), type="tertiary")
-    bl = [f"경사가 있는 기온·속도·경사 조합 {int((~slope['충분']).sum())}/{len(slope)}개가 표본 부족 (평지 조합은 {'모두 충분' if g[g['경사'] == '평지']['충분'].all() else '일부 부족'})",
-          f"냉난방까지 나누면 81칸 중 {81 - len(full)}칸은 학습 자료가 전혀 없음"]
-    if len(zero):
-        bl.append("자료가 0인 기온·속도·경사 조합: " + ", ".join(f"{TEMP_LABEL[r['기온']]} · {A.label(season, '속도', r['속도'], False)} · {r['경사']}" for _, r in zero.iterrows()))
-    bl.append(f"고속(60 km/h 이상) 한 칸에 1분 평균 {hs.min():.0f}~{hs.max():.0f} km/h가 섞여 있어 90 km/h 초과를 따로 볼 수 없음")
-    if ex is not None:
-        bl.append(f"정차 구간은 1분 평균 속에 섞여 따로 분석하지 못함 ({season} 운행 시간의 {ex:.1f}%)")
-    bl.append(f"출발 배터리가 따뜻한(15°C 이상) {season} 트립은 {len(warm)}개뿐이라 예열 효과를 나눠 볼 수 없음")
-    with c[1].container(border=True, key="dc2"):
-        st.markdown("<div class='dch'><b>표본 부족 (3번 표본 부족 조건)</b></div>" + "".join(f"<div class='dcb'>{b}</div>" for b in bl), unsafe_allow_html=True)
-        st.button("3번 보기 ›", key="d_go3a", on_click=go, args=(NAV[2], None, "표본 부족 조건"), type="tertiary")
-    sl = []
-    for _, r in out.iterrows():
-        cs = A.causes(r["트립"])
-        sl.append(f"{r['트립']} {judge(r['판정'])} ({gap_text(r['차이(%)'])}): "
-                  + ("환경 요인으로 설명됨 · " + ", ".join(f"{a} ({b})" for a, b, _ in cs) if cs else "환경 외 요인 의심 → 기록 대조·재시험"))
-    if len(soc):
-        sl.append(f"SoC가 빨리 줄어든 1분 구간 {len(soc)}개" + (" · 모두 고속 (저온 고전류에서 전압 강하)" if (soc["속도대"] == "60 이상").all() else ""))
-    sl.append(f"소모율이 음수인 1분 구간 {len(neg) / len(ds) * 100:.1f}% · 감속·정차 중 회생 우세 (에너지 영향 {abs(neg['실제 에너지(Wh)'].sum()) / ds['실제 에너지(Wh)'].sum() * 100:.1f}%)")
-    with c[2].container(border=True, key="dc3"):
-        st.markdown("<div class='dch'><b>특이사항 (3번 예측 이탈)</b></div>" + "".join(f"<div class='dcb'>{b}</div>" for b in sl), unsafe_allow_html=True)
-        st.button("3번 보기 ›", key="d_go3b", on_click=go, args=(NAV[2], None, "예측 이탈 트립"), type="tertiary")
-
-    # ---- 이후 시험 주제 (3페이지에서 옮겨 옴) ----
-    with st.container(key="topicbox"):
-        gaps.topics(season)
-
-    # ---- 추가 시험 제안 요약 ----
-    def ce(k):
-        return co.get(k, 0.0)
-    hv = A.LV[season]["냉난방 단계"]
-    inter_hi = ce(f"속도대=30 미만 × 냉난방 단계={hv[2]}")
-    lv, avg = A.levels(season)
-    jam_hi = ds[(ds["속도대"] == "30 미만") & (ds["냉난방 단계"] == hv[2])]
-    jam_hi_v = jam_hi["실제 에너지(Wh)"].sum() / jam_hi["이동 거리(km)"].sum() if len(jam_hi) else float("nan")
-    cold = A.order(season, "출발 기온")[0]
-    rows = [
-        ("사전 컨디셔닝 비교", "비교 시험 · 위 주제 후속", "출발 전 예열로 출발 직후 냉난방 부담이 얼마나 줄어드는지 확인",
-         f"같은 경로 · {TEMP_LABEL[cold]} · 출발 전 예열 있음/없음 각 5회 이상 · 출발 배터리 온도 기록",
-         f"출발 5분 구간 효과 {ce('출발 후 5분 이내'):+.0f} Wh/km · 냉난방 에너지의 {conc:.0f}%가 출발 5분 구간 · 출발 배터리가 따뜻했던 "
-         + "·".join(f"{short(a)}({b:.0f}°C)" for a, b in zip(warm['트립'], warm['출발 배터리(°C)'])) + "이 예측보다 적게 씀", "높음"),
-        (f"{'저온' if season == '겨울' else '고온'} · 정체 · 냉난방 높음 반복 측정", "보강 시험", "정체와 냉난방 높음이 겹칠 때의 효과를 기온 단계별로 확정",
-         f"{' · '.join(TEMP_LABEL[t] for t in (A.order(season, '출발 기온')[:2] if season == '겨울' else A.order(season, '출발 기온')[1:]))} · 30 km/h 미만 시가지 · {A.HEAT_W[season]} 높음 · 단계별 30구간 · 5트립 이상",
-         f"정체 × {A.HEAT_W[season]} 높음 {inter_hi:+.0f} Wh/km · 실측 {jam_hi_v:.0f} Wh/km ({season} 평균의 {jam_hi_v / avg:.1f}배)", "높음"),
-        ("경사 구간 보강", "보강 시험", "오르막 · 내리막 효과를 기온 · 속도대별로 분리",
-         "±0.7% 넘는 경사가 긴 경로 · 정체 · 중속 · 고속 각각 반복",
-         f"경사 조합 {int((~slope['충분']).sum())}/{len(slope)} 표본 부족 · 오르막 {ce('경사 단계=오르막'):+.0f} Wh/km", "높음"),
-        ("고속 구간 세분", "보강 시험", "90 km/h 초과 효과를 따로 측정해 모델 속도대 보강",
-         "고속도로 정속 60~90 · 90~110 · 110 km/h 초과 구간", f"고속 한 칸에 {hs.min():.0f}~{hs.max():.0f} km/h 혼재 · SoC 빨리 줄어든 구간 {len(soc)}개가 고속", "중간"),
-        ("빈 조합 채우기", "보강 시험", "학습 자료가 없거나 적은 조합을 직접 달려서 채움",
-         ("자료 0 조합: " + ", ".join(f"{TEMP_LABEL[r['기온']]} · {A.label(season, '속도', r['속도'], False)} · {r['경사']}" for _, r in zero.iterrows())) if len(zero) else "표본 부족 조합 우선",
-         f"표본 부족 {len(lack)}/{len(g)} 조합 · 냉난방까지 81칸 중 {81 - len(full)}칸 자료 없음", "중간"),
-        ("정차 중 부하 분리", "비교 시험 · 위 주제 후속", "정차 중 냉난방 부하를 시간당(kW) 지표로 분리",
-         "신호가 많은 도심 경로 vs 적은 경로 · 정차 중 냉난방 켜고 끄기", f"정차 시간 비중 {ex:.1f}% · 1분 구간 분석에서 빠짐" if ex is not None else "정차 구간이 1분 평균에 섞임", "중간"),
-        ("이탈 트립 재시험", "확인 시험 · 3번 예측 이탈", "예측에서 크게 벗어난 트립이 환경 때문인지 다른 요인 때문인지 확인",
-         ", ".join(out["트립"]) + " 경로·조건 재주행 · 기록 대조" if len(out) else "해당 없음",
-         " · ".join(f"{short(r['트립'])} {judge(r['판정'])} (예측 대비 {r['차이(%)']:+.0f}%)" for _, r in out.iterrows()) or "이탈 없음", "낮음"),
-    ]
-    pr = {"높음": "cr", "중간": "cy", "낮음": "cg"}
-    h = ("<div class='bt'><span>추가 시험 제안 요약</span><span class='btr'>우선순위: 영향 크기와 현재 표본 부족 정도를 함께 고려</span></div>"
-         "<table class='dt'><colgroup><col style='width:17%'><col style='width:20%'><col style='width:25%'><col style='width:30%'><col style='width:8%'></colgroup><tr><th>시험</th><th>목적</th><th>시험 조건</th><th>근거</th><th>우선순위</th></tr>")
-    for i, (nm, kind, goal, cond, why, p) in enumerate(rows, 1):
-        h += (f"<tr><td><b>{i}. {nm}</b><div class='s'>{kind}</div></td><td>{goal}</td><td>{cond}</td><td>{why}</td>"
-              f"<td><span class='chip {pr[p]}'>{p}</span></td></tr>")
-    h += "</table>"
-    with st.container(border=True, key="dtbox"):
-        st.markdown(h, unsafe_allow_html=True)
+    items = [t for t in tests() if t[0] == gi]
+    for row in range(0, len(items), 3):
+        cols = st.columns(3, gap="small")
+        for k, (c, t) in enumerate(zip(cols, items[row:row + 3])):
+            _, nm, stt, kind, goal, cond, why, src = t
+            n = row + k + 1
+            b, fc, _ = ST[stt]
+            with c.container(border=True, key=f"tc_{gi}_{n}"):
+                st.markdown(
+                    f"<div class='ax-tc' style='--tc:{col}'><div class='hd'><b>{n}. {nm}</b>"
+                    f"<span style='font-size:11px;padding:2px 6px;border-radius:4px;background:{b};color:{fc}'>{stt}</span></div>"
+                    f"<div class='ty'>{kind}</div><div class='lb'>목적</div><div class='tx'>{goal}</div>"
+                    f"<div class='lb'>시험 조건</div><ul>" + "".join(f"<li>{x}</li>" for x in cond.split(" · ")) + "</ul>"
+                    "<div class='lb'>근거 출처</div></div>", unsafe_allow_html=True)
+                with st.container(horizontal=True, gap="small", key=f"src_{gi}_{n}"):
+                    for j, (lab, tgt) in enumerate(src):
+                        if tgt:
+                            st.button(lab, key=f"s_{gi}_{n}_{j}", on_click=go, args=(tgt,), type="secondary")
+                        else:
+                            st.markdown(f"<span class='ax-src0'>{lab}</span>", unsafe_allow_html=True, width="content")
+                st.markdown("<details class='ax-why'><summary>근거 보기 ▾</summary><ul>" + "".join(f"<li>{x}</li>" for x in why) + "</ul></details>",
+                            unsafe_allow_html=True)

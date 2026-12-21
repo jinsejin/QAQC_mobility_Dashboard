@@ -228,6 +228,27 @@ def start_split(season, _v=3):
     return out, share, conc
 
 
+def composition(season):
+    """1번 소모 에너지 구성비: 출발 5분/이후 Wh/km(주행·냉난방·합계), 전체 소모 중 냉난방 비중(%), 냉난방 에너지 중 출발 5분 몫(%)"""
+    km, share, conc = start_split(season)
+    return {"km": km, "냉난방%": share, "출발5분몫%": conc}
+
+
+def cross2(season, f, facs):
+    """이 요인의 단계(행) × 다른 요인의 단계(열): (실측 평균 Wh/km, 구간 수, 트립 수). facs = 열로 쓸 요인 순서"""
+    d = seg()
+    d = d[d["계절"] == season]
+    out = {}
+    for o in facs:
+        if o == f:
+            continue
+        for lv2 in order(season, o):
+            for lv in order(season, f):
+                g = d[(d[COL[f]] == lv) & (d[COL[o]] == lv2)]
+                out[(lv, o, lv2)] = (_wavg(g), len(g), g["트립"].nunique())
+    return out
+
+
 @st.cache_data
 def heat_by_minute(_v=3):
     d = seg()
@@ -274,9 +295,50 @@ def trip_table(_v=3):
     mg = T["관리도"].set_index("트립")
     t["출발 배터리"] = mg["출발 배터리(°C)"]
     if EXTRA.exists():
-        ex = pd.read_csv(EXTRA, encoding="utf-8-sig").set_index("트립")
-        t["90 km/h 초과 비중"] = ex["90 km/h 초과 비중(%)"]
+        ex = pd.read_csv(EXTRA, encoding="utf-8-sig")
+        ex["트립"] = ex["트립"].str.replace("A30+31", "A30_31", regex=False)   # 구간 표의 트립 이름과 맞춤
+        t["90 km/h 초과 비중"] = ex.set_index("트립")["90 km/h 초과 비중(%)"]
     return t
+
+
+# 3번 이탈 트립 '원인 후보 / 요인 비교' (2026-12-21 아티팩트 기준): (열, 화면 이름, 표시 형식, 낮을 때 이름, 높을 때 이름)
+CAUSE2 = [("거리", "거리", "{:.1f} km", "짧은 트립", "긴 트립"), ("평균 속도", "평균 속도", "{:.0f} km/h", "저속", "고속"),
+          ("냉난방", "냉난방 전력", "{:.2f} kW", "냉난방 약함", "냉난방 셈"), ("외기온", "외기온", "{:.1f}°C", "추운 날", "따뜻한 날"),
+          ("출발 배터리", "출발 배터리 온도", "{:.0f}°C", "배터리 차가움", "배터리 미리 데워짐"),
+          ("정체 비중", "30 km/h 미만 비중", "{:.0f}%", "30 km/h 미만 적음", "30 km/h 미만 많음"),
+          ("90 km/h 초과 비중", "90 km/h 초과 비중", "{:.0f}%", "90 km/h 초과 적음", "90 km/h 초과 많음"),
+          ("출발 5분 비중", "출발 5분 비중", "{:.0f}%", "출발 직후 비중 작음", "출발 직후 비중 큼")]
+
+
+def cause_rows(trip):
+    """선택 트립의 8개 요인: (화면 이름, 이 트립 값, 계절 평균, z) · z = (트립 − 계절 평균) ÷ 계절 표준편차"""
+    t = trip_table()
+    r = t.loc[trip]
+    s = t[t["계절"] == r["계절"]]
+    out = []
+    for c, nm, fmt, lo, hi in CAUSE2:
+        if c not in t or pd.isna(r[c]):
+            continue
+        sd = s[c].std()
+        out.append({"열": c, "이름": nm, "값": fmt.format(r[c]), "평균": fmt.format(s[c].mean()), "z": (r[c] - s[c].mean()) / sd if sd else 0,
+                    "낮음": lo, "높음": hi})
+    return out
+
+
+def art_causes(trip, k=1.5):
+    """계절 평균에서 1.5 표준편차 이상 벗어난 요인 (큰 순 최대 3개, 90 km/h 초과가 있으면 평균 속도는 뺌) → 하나라도 있으면 '환경 요인으로 설명됨'"""
+    rows = [x for x in cause_rows(trip) if abs(x["z"]) >= k]
+    rows.sort(key=lambda x: -abs(x["z"]))
+    if any(x["열"] == "90 km/h 초과 비중" for x in rows):
+        rows = [x for x in rows if x["열"] != "평균 속도"]
+    return [f"{x['높음'] if x['z'] > 0 else x['낮음']} ({x['값']})" for x in rows[:3]]
+
+
+@st.cache_data
+def minute_temps(_v=1):
+    """1분 구간별 배터리·실내·외기 온도 (tools/make_temp.py가 만든 표)"""
+    p = HERE / "extra" / "트립_분단위온도.csv"
+    return pd.read_csv(p, encoding="utf-8-sig") if p.exists() else None
 
 
 # (열, 단위, 높을 때 이름, 낮을 때 이름, 소수 자리, 근거로 쓰는 방향: "both"/"hi"/"none")
