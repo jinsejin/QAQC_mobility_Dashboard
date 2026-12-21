@@ -474,3 +474,17 @@ h1.ttl{font-size:1.75rem}
 .ax-mx td.rh{font-size:12px;padding-right:6px !important}
 table.ax-mx{margin:0}
 .ax-sens{grid-template-rows:repeat(2,auto);grid-auto-flow:column}
+/* 좁은 화면(약 1100px 이하): 숫자 카드의 숫자·단위가 쪼개지지 않게, 글자 크기를 화면 폭에 맞춰 줄임 (2026-12-21) */
+.ax-kpi .b{white-space:nowrap;font-size:clamp(22px,2.1vw,30px)}
+.ax-kpi .u{white-space:nowrap}
+.ax-kpi .l{font-size:clamp(12px,1vw,14px)}
+.ax-kpi .s{font-size:clamp(11px,.9vw,13px);word-break:keep-all}
+.ax-kpi.s .b{font-size:clamp(20px,1.8vw,26px)}
+h1.ttl{font-size:clamp(1.25rem,2vw,1.75rem);word-break:keep-all}
+@media(max-width:1100px){.ax-kpi{padding:12px 14px}.ax-kpi .u{font-size:13px;margin-left:2px}}
+.st-key-seasonbox [role="radiogroup"]{flex-wrap:nowrap !important}
+.st-key-seasonbox button p{white-space:nowrap}
+.st-key-ak3 .stButton button p{white-space:nowrap;font-size:clamp(11px,.95vw,13px) !important}
+@media(max-width:1100px){.st-key-seasonbox button[role="radio"]{padding:4px 10px !important}}
+[data-testid="stColumn"]:has(> div > .st-key-seasonbox),[data-testid="stColumn"]:has(.st-key-seasonbox){flex:0 0 auto !important;width:auto !important;min-width:140px}
+.st-key-seasonbox button[role="radio"]{flex-shrink:0;min-width:56px}
